@@ -15,6 +15,7 @@ import {
   ReporteCompraEstado,
   ReporteGasto,
   ReporteMovimientoCaja,
+  ReporteMovimientoProducto,
   ReporteProveedor,
   ReporteRangoFechas,
   ReporteRecicladorHijo,
@@ -36,6 +37,7 @@ type SubreporteId =
   | 'cajas'
   | 'movimientos'
   | 'gastos'
+  | 'movimientos-productos'
   | 'stock-bodega';
 
 interface SubreporteInfo {
@@ -122,8 +124,13 @@ const GRUPOS: GrupoInfo[] = [
   {
     id: 'inventario',
     titulo: 'Inventario',
-    descripcion: 'Stock y existencias',
+    descripcion: 'Stock y movimientos de productos',
     subreportes: [
+      {
+        id: 'movimientos-productos',
+        titulo: 'Movimientos',
+        descripcion: 'Movimientos de productos por rango de fechas',
+      },
       {
         id: 'stock-bodega',
         titulo: 'Stock bodega',
@@ -179,6 +186,7 @@ export class ReportesComponent implements OnInit {
   readonly cajas = signal<ReporteCaja[] | null>(null);
   readonly movimientos = signal<ReporteMovimientoCaja[] | null>(null);
   readonly gastos = signal<ReporteGasto[] | null>(null);
+  readonly movimientosProductos = signal<ReporteMovimientoProducto[] | null>(null);
   readonly stockBodega = signal<ReporteStockBodega[] | null>(null);
 
   readonly loading = signal(false);
@@ -226,6 +234,14 @@ export class ReportesComponent implements OnInit {
   readonly totalGastos = computed(() =>
     (this.gastos() ?? []).reduce((acc, gasto) => acc + Number(gasto.monto || 0), 0)
   );
+
+  readonly totalesMovimientosProductos = computed(() => {
+    const items = this.movimientosProductos() ?? [];
+    return {
+      cantidad: items.length,
+      kg: items.reduce((acc, item) => acc + Number(item.cantidadKg || 0), 0),
+    };
+  });
 
   readonly totalesStockBodega = computed(() => {
     const items = this.stockBodega() ?? [];
@@ -339,6 +355,11 @@ export class ReportesComponent implements OnInit {
       case 'gastos':
         this.suscribir(this.reportesService.getGastos(rango!), (data) => this.gastos.set(data));
         break;
+      case 'movimientos-productos':
+        this.suscribir(this.reportesService.getMovimientosProductos(rango!), (data) =>
+          this.movimientosProductos.set(data)
+        );
+        break;
       case 'stock-bodega':
         this.suscribir(this.reportesService.getStockBodega(), (data) => this.stockBodega.set(data));
         break;
@@ -391,6 +412,10 @@ export class ReportesComponent implements OnInit {
         descarga$ = this.reportesService.exportarGastos(rango!);
         nombre = `reporte-gastos_${rango!.desde}_${rango!.hasta}.xlsx`;
         break;
+      case 'movimientos-productos':
+        descarga$ = this.reportesService.exportarMovimientosProductos(rango!);
+        nombre = `reporte-movimientos-productos_${rango!.desde}_${rango!.hasta}.xlsx`;
+        break;
       case 'stock-bodega':
         descarga$ = this.reportesService.exportarStockBodega();
         nombre = 'reporte-stock-bodega.xlsx';
@@ -422,7 +447,8 @@ export class ReportesComponent implements OnInit {
       paso === 'ventas' ||
       paso === 'cajas' ||
       paso === 'movimientos' ||
-      paso === 'gastos'
+      paso === 'gastos' ||
+      paso === 'movimientos-productos'
     );
   }
 
@@ -486,6 +512,7 @@ export class ReportesComponent implements OnInit {
     this.cajas.set(null);
     this.movimientos.set(null);
     this.gastos.set(null);
+    this.movimientosProductos.set(null);
     this.cargar();
   }
 
@@ -507,6 +534,8 @@ export class ReportesComponent implements OnInit {
         return this.movimientos();
       case 'gastos':
         return this.gastos();
+      case 'movimientos-productos':
+        return this.movimientosProductos();
       case 'stock-bodega':
         return this.stockBodega();
     }

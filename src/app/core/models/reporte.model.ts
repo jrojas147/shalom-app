@@ -152,6 +152,19 @@ export interface ReporteGasto {
   observacion: string | null;
 }
 
+export interface ReporteMovimientoProducto {
+  id: number;
+  createdAt: string;
+  codigoOrigen: string | null;
+  productoOrigen: string;
+  codigoDestino: string | null;
+  productoDestino: string;
+  cantidadKg: number;
+  sucursalNombre: string | null;
+  usuarioRegistro: string | null;
+  observacion: string | null;
+}
+
 export interface ReporteStockBodega {
   productoId: number;
   codigoProducto: string | null;

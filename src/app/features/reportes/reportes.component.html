@@ -181,6 +181,16 @@
           <strong class="reportes-stat__value">{{ formatCurrency(totalGastos()) }}</strong>
         </article>
       }
+      @if (subreporte() === 'movimientos-productos') {
+        <article class="reportes-stat">
+          <span class="reportes-stat__label">Movimientos</span>
+          <strong class="reportes-stat__value">{{ totalesMovimientosProductos().cantidad }}</strong>
+        </article>
+        <article class="reportes-stat">
+          <span class="reportes-stat__label">Kilos movidos</span>
+          <strong class="reportes-stat__value">{{ formatPeso(totalesMovimientosProductos().kg) }} KG</strong>
+        </article>
+      }
       @if (subreporte() === 'stock-bodega') {
         <article class="reportes-stat">
           <span class="reportes-stat__label">Productos con stock</span>
@@ -570,6 +580,44 @@
                 } @empty {
                   <tr>
                     <td colspan="8" class="cell-empty">No hay gastos en el rango seleccionado.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          @case ('movimientos-productos') {
+            <table class="rp-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Origen</th>
+                  <th>Destino</th>
+                  <th class="cell-num">KG</th>
+                  <th>Sucursal</th>
+                  <th>Usuario</th>
+                  <th>Observación</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of movimientosProductos() ?? []; track item.id) {
+                  <tr>
+                    <td class="cell-secondary">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>
+                      <span class="cell-primary">{{ item.productoOrigen }}</span>
+                      <span class="cell-sub">{{ texto(item.codigoOrigen) }}</span>
+                    </td>
+                    <td>
+                      <span class="cell-primary">{{ item.productoDestino }}</span>
+                      <span class="cell-sub">{{ texto(item.codigoDestino) }}</span>
+                    </td>
+                    <td class="cell-num cell-primary">{{ formatPeso(item.cantidadKg) }}</td>
+                    <td class="cell-secondary">{{ texto(item.sucursalNombre) }}</td>
+                    <td class="cell-secondary">{{ texto(item.usuarioRegistro) }}</td>
+                    <td class="cell-secondary">{{ texto(item.observacion) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="cell-empty">No hay movimientos de productos en el rango seleccionado.</td>
                   </tr>
                 }
               </tbody>
