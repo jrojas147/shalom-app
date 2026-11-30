@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { catchError, of } from 'rxjs';
 import { CajaSaldo } from '../../core/models/caja.model';
 import { SiigoProveedor } from '../../core/models/configuracion-siigo.model';
 import { Gasto } from '../../core/models/gasto.model';
@@ -102,6 +103,24 @@ export class GastosComponent implements OnInit {
     });
 
     this.loadingProveedores.set(true);
+    this.configuracionSiigoService.get().pipe(catchError(() => of(null))).subscribe({
+      next: (config) => {
+        if (!config?.activo) {
+          this.proveedoresSiigo.set([]);
+          this.loadingProveedores.set(false);
+          return;
+        }
+        this.cargarProveedoresSiigo();
+      },
+      error: () => {
+        this.proveedoresSiigo.set([]);
+        this.loadingProveedores.set(false);
+      },
+    });
+    this.cargarCajaYGastos();
+  }
+
+  private cargarProveedoresSiigo(): void {
     this.configuracionSiigoService.proveedores().subscribe({
       next: (data) => {
         const lista = data ?? [];
@@ -118,7 +137,9 @@ export class GastosComponent implements OnInit {
         this.error.set(this.extractErrorMessage(err, 'No se pudieron cargar los proveedores de Siigo.'));
       },
     });
+  }
 
+  private cargarCajaYGastos(): void {
     this.cajaService.obtenerActual().subscribe({
       next: (caja) => {
         if (caja) {

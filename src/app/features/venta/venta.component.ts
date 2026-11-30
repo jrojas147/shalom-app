@@ -749,11 +749,30 @@ export class VentaComponent implements OnInit {
   private cargarCatalogoSiigoVenta(): void {
     this.loadingSiigoVenta.set(true);
     const empty = of([] as SiigoCatalogoItem[]);
-    forkJoin({
-      config: this.configuracionSiigoService.get().pipe(catchError(() => of(null))),
-      documentos: this.configuracionSiigoService.documentos('FV').pipe(catchError(() => empty)),
-    }).subscribe({
-      next: ({ config, documentos }) => {
+    this.configuracionSiigoService.get().pipe(catchError(() => of(null))).subscribe({
+      next: (config) => {
+        if (!config?.activo) {
+          this.resolucionesFv.set([]);
+          this.documentTypeId.set(null);
+          this.loadingSiigoVenta.set(false);
+          return;
+        }
+        this.configuracionSiigoService.documentos('FV').pipe(catchError(() => empty)).subscribe({
+          next: (documentos) => {
+            this.aplicarResolucionesVenta(config, documentos ?? []);
+            this.loadingSiigoVenta.set(false);
+          },
+          error: () => this.loadingSiigoVenta.set(false),
+        });
+      },
+      error: () => this.loadingSiigoVenta.set(false),
+    });
+  }
+
+  private aplicarResolucionesVenta(
+    config: { documentTypeId?: number | null },
+    documentos: SiigoCatalogoItem[]
+  ): void {
         const resoluciones = documentos ?? [];
         this.resolucionesFv.set(resoluciones);
         const preseleccion = resoluciones.find((item) => item.id === config?.documentTypeId);
@@ -764,12 +783,6 @@ export class VentaComponent implements OnInit {
           this.documentTypeId.set(resoluciones[0].id);
           this.sugerirNumeroFactura(resoluciones[0].id);
         }
-        this.loadingSiigoVenta.set(false);
-      },
-      error: () => {
-        this.loadingSiigoVenta.set(false);
-      },
-    });
   }
 
   private toOpcion(medio: MedioCaja): MedioPagoOpcion {

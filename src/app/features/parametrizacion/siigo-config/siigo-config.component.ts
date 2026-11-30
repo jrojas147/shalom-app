@@ -92,7 +92,7 @@ export class SiigoConfigComponent implements OnInit {
           gastoCajaAccountCode: data.gastoCajaAccountCode ?? '',
         });
         this.loading.set(false);
-        if (data.accessKeyConfigured) {
+        if (data.activo && data.accessKeyConfigured) {
           this.cargarCatalogos();
         }
       },
@@ -154,7 +154,7 @@ export class SiigoConfigComponent implements OnInit {
           this.username.set(data.username ?? null);
           this.form.markAsPristine();
           this.mensaje.set('Configuración de Siigo guardada.');
-          if (data.accessKeyConfigured) {
+          if (data.activo && data.accessKeyConfigured) {
             this.cargarCatalogos();
           }
         },

@@ -287,6 +287,23 @@ export class InventarioCierreMesComponent {
       return;
     }
     this.loadingStockSiigo.set(true);
+    this.configuracionSiigoService.get().pipe(catchError(() => of(null))).subscribe({
+      next: (config) => {
+        if (!config?.activo) {
+          this.stockSiigo.set(new Map());
+          this.loadingStockSiigo.set(false);
+          return;
+        }
+        this.consultarStockSiigo(codes);
+      },
+      error: () => {
+        this.stockSiigo.set(new Map());
+        this.loadingStockSiigo.set(false);
+      },
+    });
+  }
+
+  private consultarStockSiigo(codes: string[]): void {
     this.configuracionSiigoService
       .stockProductos(codes)
       .pipe(catchError(() => of([] as SiigoProductoStock[])))

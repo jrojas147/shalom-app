@@ -143,17 +143,27 @@ export class GestionComprasComponent implements OnInit {
     this.loadingCentrosCosto.set(true);
     forkJoin({
       detalle: this.comprasService.obtener(compra.id),
-      centros: this.configuracionSiigoService.centrosCosto().pipe(catchError(() => of([]))),
+      config: this.configuracionSiigoService.get().pipe(catchError(() => of(null))),
     }).subscribe({
-      next: ({ detalle, centros }) => {
+      next: ({ detalle, config }) => {
         this.compraSeleccionada.set(detalle);
         this.syncEditState(detalle);
         this.sugerirComprobanteProveedor(detalle.numeroFactura);
-        this.centrosCosto.set(centros ?? []);
-        this.loadingCentrosCosto.set(false);
-        if (centros?.length === 1) {
-          this.costCenterId.set(centros[0].id);
+        if (!config?.activo) {
+          this.centrosCosto.set([]);
+          this.loadingCentrosCosto.set(false);
+          return;
         }
+        this.configuracionSiigoService.centrosCosto().pipe(catchError(() => of([]))).subscribe({
+          next: (centros) => {
+            this.centrosCosto.set(centros ?? []);
+            this.loadingCentrosCosto.set(false);
+            if (centros?.length === 1) {
+              this.costCenterId.set(centros[0].id);
+            }
+          },
+          error: () => this.loadingCentrosCosto.set(false),
+        });
       },
       error: (err) => {
         this.loadingCentrosCosto.set(false);

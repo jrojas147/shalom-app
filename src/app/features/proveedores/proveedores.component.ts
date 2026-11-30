@@ -822,17 +822,22 @@ export class ProveedoresComponent implements OnInit {
     this.loadingAnticipoSiigo.set(true);
     this.mediosSiigoAnticipo.set([]);
     this.tipoEgresoAnticipo.set('');
-    forkJoin({
-      config: this.configuracionSiigoService.get().pipe(catchError(() => of(null))),
-      documentos: this.configuracionSiigoService
-        .documentos('RP')
-        .pipe(catchError(() => of([] as SiigoCatalogoItem[]))),
-      medios: this.configuracionSiigoService
-        .mediosPago('RP')
-        .pipe(catchError(() => of([] as SiigoCatalogoItem[]))),
-    }).subscribe(({ config, documentos, medios }) => {
+    this.configuracionSiigoService.get().pipe(catchError(() => of(null))).subscribe((config) => {
       const activo = !!config?.activo && !!config.accessKeyConfigured;
       this.anticipoSiigoActivo.set(activo);
+      if (!activo) {
+        this.aplicarValidacionAnticipoSiigo(false);
+        this.loadingAnticipoSiigo.set(false);
+        return;
+      }
+      forkJoin({
+        documentos: this.configuracionSiigoService
+          .documentos('RP')
+          .pipe(catchError(() => of([] as SiigoCatalogoItem[]))),
+        medios: this.configuracionSiigoService
+          .mediosPago('RP')
+          .pipe(catchError(() => of([] as SiigoCatalogoItem[]))),
+      }).subscribe(({ documentos, medios }) => {
       const tipo = documentos.find((item) => item.id === config?.documentTypeRpId);
       this.tipoEgresoAnticipo.set(tipo ? `${tipo.codigo ?? ''} ${tipo.nombre}`.trim() : '');
       this.mediosSiigoAnticipo.set(medios.filter((item) => item.activo));
@@ -842,6 +847,7 @@ export class ProveedoresComponent implements OnInit {
         this.anticipoForm.controls.sucursalId.setValue(sucursales[0].sucursalId);
       }
       this.loadingAnticipoSiigo.set(false);
+      });
     });
   }
 

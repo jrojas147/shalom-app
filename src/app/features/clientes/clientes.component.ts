@@ -575,7 +575,7 @@ export class ClientesComponent implements OnInit {
   private loadSiigo(): void {
     this.configuracionSiigoService.get().subscribe({
       next: (config) => {
-        this.siigoActivo.set(!!(config.accessKeyConfigured || config.activo));
+        this.siigoActivo.set(!!config.activo);
         this.actualizarValidacionSiigo();
       },
       error: () => {
