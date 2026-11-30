@@ -16,7 +16,7 @@ Configuradas en `src/environments/`:
 | Archivo | `apiAuthUrl` | `apiCoreUrl` |
 |---------|--------------|--------------|
 | `environment.ts` | `http://localhost:8081` | `http://localhost:8082` |
-| `environment.prod.ts` | Ajustar en despliegue | Ajustar en despliegue |
+| `environment.prod.ts` | mismo origen (Nginx) | mismo origen (Nginx) |
 
 ## Levantar la aplicación
 
