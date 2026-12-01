@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { RolesService } from '../../core/services/roles.service';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { Rol, User, UsuarioRequest } from '../../core/models/user.model';
@@ -17,10 +18,17 @@ export class UsuariosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly usuariosService = inject(UsuariosService);
   private readonly rolesService = inject(RolesService);
+  private readonly auth = inject(AuthService);
   private readonly confirmDialog = inject(RpConfirmDialogService);
 
   readonly users = signal<User[]>([]);
   readonly roles = signal<Rol[]>([]);
+  readonly rolesVisibles = computed(() => {
+    const roles = this.roles();
+    return this.auth.currentUser()?.rol === 'GERENCIA'
+      ? roles.filter((rol) => rol.codigo !== 'DIRECCION')
+      : roles;
+  });
   readonly totalPages = signal(0);
   readonly currentPage = signal(0);
   readonly loading = signal(false);
@@ -219,6 +227,13 @@ export class UsuariosComponent implements OnInit {
 
   private comercioIdForRol(rolId: number): number | undefined {
     const rol = this.roles().find((item) => item.id === rolId);
-    return rol?.codigo === 'DIRECCION' ? undefined : this.defaultComercioId;
+    if (rol?.codigo === 'DIRECCION') {
+      return undefined;
+    }
+    const actor = this.auth.currentUser();
+    if (actor?.rol === 'GERENCIA' || rol?.codigo === 'GERENCIA') {
+      return this.auth.getEffectiveComercioId() ?? undefined;
+    }
+    return this.defaultComercioId;
   }
 }

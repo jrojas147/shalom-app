@@ -24,6 +24,8 @@ export function normalizeUserRole(rol: string | null | undefined): UserRole | nu
       return 'DIRECCION';
     case 'OPERADOR':
       return 'OPERADOR';
+    case 'GERENCIA':
+      return 'GERENCIA';
     default:
       return null;
   }

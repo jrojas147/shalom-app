@@ -79,7 +79,7 @@ export class EmpaquesComponent implements OnInit {
   readonly busqueda = signal('');
   readonly detalleModal = signal<DetalleGloboModal | null>(null);
 
-  readonly puedeAnular = computed(() => this.auth.hasRole('ADMIN', 'DIRECCION'));
+  readonly puedeAnular = computed(() => this.auth.hasRole('ADMIN', 'DIRECCION', 'GERENCIA'));
 
   readonly form = this.fb.nonNullable.group({
     operacion: ['INGRESO' as EmpaqueOperacion, Validators.required],

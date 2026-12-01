@@ -83,7 +83,7 @@
             <label>Rol</label>
             <select formControlName="rolId">
               <option [value]="0" disabled>Seleccionar rol</option>
-              @for (rol of roles(); track rol.id) {
+              @for (rol of rolesVisibles(); track rol.id) {
                 <option [value]="rol.id">{{ rol.nombre }} ({{ rol.codigo }})</option>
               }
             </select>

@@ -143,7 +143,7 @@ export class ProveedoresComponent implements OnInit {
     paymentTypeId: [null as number | null],
   });
   readonly editingId = signal<number | null>(null);
-  readonly puedeGestionar = computed(() => this.auth.hasRole('ADMIN', 'DIRECCION'));
+  readonly puedeGestionar = computed(() => this.auth.hasRole('ADMIN', 'DIRECCION', 'GERENCIA'));
   readonly editingHijoIndex = signal<number | null>(null);
   readonly hijoFormError = signal<string | null>(null);
   readonly hijosSectionOpen = signal(false);

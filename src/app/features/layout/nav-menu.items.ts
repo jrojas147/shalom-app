@@ -47,6 +47,7 @@ const NAV_BY_ROLE: Record<UserRole, NavMenuItem[]> = {
   ADMIN: ADMIN_DIRECCION_MENU,
   DIRECCION: DIRECCION_MENU,
   OPERADOR: OPERADOR_MENU,
+  GERENCIA: DIRECCION_MENU,
 };
 
 export function getNavItemsForRole(role: string | null | undefined): NavMenuItem[] {

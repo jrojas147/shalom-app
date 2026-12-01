@@ -96,7 +96,7 @@ export class ClientesComponent implements OnInit {
     observacion: ['', Validators.maxLength(500)],
   });
 
-  readonly puedeGestionar = computed(() => this.auth.hasRole('ADMIN', 'DIRECCION'));
+  readonly puedeGestionar = computed(() => this.auth.hasRole('ADMIN', 'DIRECCION', 'GERENCIA'));
 
   readonly modalTitle = computed(() => {
     if (this.soloLectura()) {
