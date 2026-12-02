@@ -1280,7 +1280,7 @@
             <label for="anticipoSucursalId">Sucursal</label>
             <select id="anticipoSucursalId" formControlName="sucursalId">
               <option [ngValue]="null">Seleccione la sucursal</option>
-              @for (sucursal of proveedor.sucursalesAsociadas ?? []; track sucursal.sucursalId) {
+              @for (sucursal of proveedor.sucursalesAsociadas; track sucursal.sucursalId) {
                 @if (sucursal.activo) {
                   <option [ngValue]="sucursal.sucursalId">{{ sucursal.nombre }}</option>
                 }
