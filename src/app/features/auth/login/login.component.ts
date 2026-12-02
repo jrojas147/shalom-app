@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { getDefaultAppRoute } from '../../../core/config/role-access';
 import { AuthService } from '../../../core/services/auth.service';
+import packageInfo from '../../../../../../shalom-app/package.json';
 
 @Component({
   selector: 'app-login',
@@ -20,6 +21,7 @@ export class LoginComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly mostrarPassword = signal(false);
+  readonly appVersion = packageInfo.version;
 
   togglePassword(): void {
     this.mostrarPassword.update((visible) => !visible);
