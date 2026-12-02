@@ -76,10 +76,10 @@ export class InventarioCierreMesComponent {
     return total > 0 && this.totalValidados() === total;
   });
 
-  readonly cajaAbierta = computed(() => this.preview()?.cajaAbierta === true);
+  readonly comprasPendientes = computed(() => this.preview()?.comprasPendientes ?? 0);
 
   readonly puedeEjecutar = computed(
-    () => this.todosValidados() && !this.cajaAbierta() && !this.saving()
+    () => this.todosValidados() && this.comprasPendientes() === 0 && !this.saving()
   );
 
   constructor() {
@@ -170,8 +170,8 @@ export class InventarioCierreMesComponent {
     if (!preview || this.saving()) {
       return;
     }
-    if (preview.cajaAbierta) {
-      this.error.set('Debe cerrar la caja antes de ejecutar el cierre.');
+    if ((preview.comprasPendientes ?? 0) > 0) {
+      this.error.set('Hay compras pendientes. Confírmelas o anúlelas antes del cierre.');
       return;
     }
     if (!this.todosValidados()) {

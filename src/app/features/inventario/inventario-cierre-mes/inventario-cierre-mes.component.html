@@ -37,10 +37,13 @@
       }
     </section>
 
-    @if (data.cajaAbierta) {
+    @if (comprasPendientes() > 0) {
       <div class="rp-alert rp-alert--error">
-        Debe cerrar la caja antes de ejecutar el cierre.
-        <a class="cierre-mes__link" routerLink="/app/caja">Ir a Caja</a>
+        Hay {{ comprasPendientes() }}
+        {{ comprasPendientes() === 1 ? 'compra pendiente' : 'compras pendientes' }}.
+        {{ comprasPendientes() === 1 ? 'Confírmela o anúlela' : 'Confírmelas o anúlelas' }}
+        antes del cierre.
+        <a class="cierre-mes__link" routerLink="/app/compras">Ir a Compras</a>
       </div>
     } @else {
       <p class="cierre-mes__hint">

@@ -53,7 +53,7 @@ export interface CierreMesResumen {
 
 export interface CierreMesPreview {
   yaCerrado: boolean;
-  cajaAbierta?: boolean;
+  comprasPendientes?: number;
   cierreId?: number | null;
   periodoAnio: number;
   periodoMes: number;
