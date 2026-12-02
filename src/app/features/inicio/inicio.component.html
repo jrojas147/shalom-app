@@ -171,7 +171,7 @@
   </div>
 
   <div class="inicio-tables">
-    <section class="rp-panel">
+    <section class="rp-panel inicio-panel">
       <div class="panel-header">
         <h2>Inventario catalogo SUI</h2>
       </div>
@@ -184,7 +184,7 @@
         <p class="rp-loading">Cargando inventario...</p>
       } @else {
         <div class="inicio-table-wrap">
-          <table class="rp-table">
+          <table class="rp-table inicio-table">
             <thead>
               <tr>
                 <th>Código SUI</th>
@@ -196,10 +196,10 @@
             <tbody>
               @for (item of inventarioSui(); track item.codigoSui + '-' + item.nombreSui) {
                 <tr>
-                  <td class="cell-mono">{{ item.codigoSui }}</td>
-                  <td class="cell-primary">{{ item.nombreSui }}</td>
-                  <td class="cell-num cell-primary">{{ formatPeso(item.cantidadDisponible) }}</td>
-                  <td class="cell-num cell-secondary">{{ item.cantidadProductos }}</td>
+                  <td class="cell-mono" data-label="Código SUI">{{ item.codigoSui }}</td>
+                  <td class="cell-primary inicio-card-title" data-label="Nombre SUI">{{ item.nombreSui }}</td>
+                  <td class="cell-num cell-primary" data-label="Disponible (KG)">{{ formatPeso(item.cantidadDisponible) }}</td>
+                  <td class="cell-num cell-secondary" data-label="Productos">{{ item.cantidadProductos }}</td>
                 </tr>
               } @empty {
                 <tr>
@@ -212,7 +212,7 @@
       }
     </section>
 
-    <section class="rp-panel">
+    <section class="rp-panel inicio-panel">
       <div class="panel-header">
         <h2>Inventario productos vendidos en la semana</h2>
       </div>
@@ -225,7 +225,7 @@
         <p class="rp-loading">Cargando inventario...</p>
       } @else {
         <div class="inicio-table-wrap">
-          <table class="rp-table">
+          <table class="rp-table inicio-table">
             <thead>
               <tr>
                 <th>Producto</th>
@@ -237,10 +237,10 @@
             <tbody>
               @for (item of inventarioVendidos(); track item.codigoProducto) {
                 <tr>
-                  <td class="cell-primary">{{ item.nombreProducto }}</td>
-                  <td class="cell-mono">{{ item.codigoSui || '—' }}</td>
-                  <td class="cell-num cell-primary">{{ formatPeso(item.cantidadDisponible) }}</td>
-                  <td class="cell-num cell-secondary">{{ formatPeso(item.pesoVendido) }}</td>
+                  <td class="cell-primary inicio-card-title" data-label="Producto">{{ item.nombreProducto }}</td>
+                  <td class="cell-mono" data-label="Código SUI">{{ item.codigoSui || '—' }}</td>
+                  <td class="cell-num cell-primary" data-label="Disponible (KG)">{{ formatPeso(item.cantidadDisponible) }}</td>
+                  <td class="cell-num cell-secondary" data-label="Vendido (KG)">{{ formatPeso(item.pesoVendido) }}</td>
                 </tr>
               } @empty {
                 <tr>
