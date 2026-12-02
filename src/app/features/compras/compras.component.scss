@@ -838,9 +838,11 @@
     position: fixed;
     top: 56px;
     right: 0;
-    bottom: 1.5rem;
+    bottom: 0;
     left: var(--sidebar-collapsed-width);
     width: auto;
+    height: auto;
+    max-height: none;
     z-index: 30;
     border-left: none;
     transform: translateX(100%);
@@ -857,7 +859,8 @@
   }
 
   .detail-footer {
-    padding-bottom: calc(var(--spacing-md) + 0.75rem + env(safe-area-inset-bottom, 0px));
+    margin-top: auto;
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
   }
 
   .detail-header-top {

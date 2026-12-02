@@ -178,11 +178,10 @@ export class ComprasComponent implements OnInit {
     if (existente) {
       if (productoEsUnidad(producto)) {
         this.ajustarUnidades(producto.id, 1);
-        return;
-      }
-      if (this.permiteManual()) {
+      } else if (this.permiteManual()) {
         this.ajustarPeso(producto.id, 0.5);
       }
+      this.mostrarDetalleEnMovil();
       return;
     }
 
@@ -198,6 +197,7 @@ export class ComprasComponent implements OnInit {
     this.items.update((list) => [...list, nuevo]);
     this.mensaje.set(null);
     this.error.set(null);
+    this.mostrarDetalleEnMovil();
   }
 
   ajustarUnidades(productoId: number, delta: number): void {
@@ -326,6 +326,12 @@ export class ComprasComponent implements OnInit {
 
   abrirDetalleMovil(): void {
     this.detalleMovilAbierto.set(true);
+  }
+
+  private mostrarDetalleEnMovil(): void {
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches) {
+      this.detalleMovilAbierto.set(true);
+    }
   }
 
   cerrarDetalleMovil(): void {
