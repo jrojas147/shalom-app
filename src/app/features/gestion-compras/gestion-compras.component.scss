@@ -276,6 +276,93 @@
   }
 }
 
+.gestion-compras-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.gestion-compras-step {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--radius-md);
+  background: var(--rp-surface);
+  color: var(--rp-text-secondary);
+  text-align: left;
+  cursor: pointer;
+
+  &__numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--rp-border);
+    font-family: var(--font-headline);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    strong {
+      font-family: var(--font-headline);
+      font-size: 0.875rem;
+      color: inherit;
+    }
+
+    small {
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+  }
+
+  &.active {
+    background: var(--rp-primary);
+    border-color: var(--rp-primary);
+    color: var(--rp-on-primary);
+
+    .gestion-compras-step__numero {
+      border-color: var(--rp-on-primary);
+      background: var(--rp-on-primary);
+      color: var(--rp-primary);
+    }
+  }
+}
+
+.gestion-compras-historial {
+  &__actual {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 1px solid var(--rp-border);
+    border-radius: var(--radius-md);
+    background: var(--rp-surface-muted);
+  }
+
+  &__hint {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--rp-text-secondary);
+  }
+}
+
+.gestion-compras-modal__section > h3 {
+  margin-bottom: var(--spacing-sm);
+}
+
 .proveedor-resumen {
   margin: 0;
   display: flex;

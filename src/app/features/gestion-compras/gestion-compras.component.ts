@@ -22,6 +22,8 @@ import {
 } from '../../core/models/configuracion-lectura-peso.model';
 import { BasculaService } from '../../core/services/bascula.service';
 import { SiigoCatalogoItem } from '../../core/models/configuracion-siigo.model';
+import { AuthService } from '../../core/services/auth.service';
+import { CompraFacturaPrintService } from '../../core/services/compra-factura-print.service';
 import { ComprasService } from '../../core/services/compras.service';
 import { ConfiguracionSiigoService } from '../../core/services/configuracion-siigo.service';
 import { ConfiguracionLecturaPesoService } from '../../core/services/configuracion-lectura-peso.service';
@@ -42,6 +44,8 @@ import { RpConfirmDialogService } from '../../shared/components/rp-confirm-dialo
 import { RpModalComponent } from '../../shared/components/rp-modal/rp-modal.component';
 import { CompraProveedorModalComponent } from '../compras/compra-proveedor-modal/compra-proveedor-modal.component';
 
+type PasoValidacion = 'detalle' | 'historial';
+
 @Component({
   selector: 'app-gestion-compras',
   standalone: true,
@@ -56,6 +60,8 @@ import { CompraProveedorModalComponent } from '../compras/compra-proveedor-modal
 })
 export class GestionComprasComponent implements OnInit {
   private readonly comprasService = inject(ComprasService);
+  private readonly auth = inject(AuthService);
+  private readonly facturaPrintService = inject(CompraFacturaPrintService);
   private readonly configuracionSiigoService = inject(ConfiguracionSiigoService);
   private readonly tiposEmpaqueService = inject(TiposEmpaqueService);
   private readonly configuracionLecturaPesoService = inject(ConfiguracionLecturaPesoService);
@@ -89,7 +95,14 @@ export class GestionComprasComponent implements OnInit {
     permiteLecturaBascula(this.lecturaPeso(), false)
   );
 
+  readonly vista = signal<'pendientes' | 'historial'>('pendientes');
+  readonly historialGeneral = signal<Compra[]>([]);
+  readonly loadingHistorialGeneral = signal(false);
   readonly compraSeleccionada = signal<Compra | null>(null);
+  readonly paso = signal<PasoValidacion>('detalle');
+  readonly historial = signal<Compra[]>([]);
+  readonly loadingHistorial = signal(false);
+  readonly imprimiendoId = signal<number | null>(null);
   readonly editMode = signal(false);
   readonly proveedorEdit = signal<CompraProveedorSeleccion | null>(null);
   readonly itemsEdit = signal<CompraDetalleItem[]>([]);
@@ -116,6 +129,31 @@ export class GestionComprasComponent implements OnInit {
     this.loadCompras();
   }
 
+  verPendientes(): void {
+    this.vista.set('pendientes');
+  }
+
+  verHistorial(): void {
+    this.vista.set('historial');
+    this.cargarHistorialGeneral();
+  }
+
+  cargarHistorialGeneral(): void {
+    this.loadingHistorialGeneral.set(true);
+    this.error.set(null);
+    this.comprasService.listar('CONFIRMADA').subscribe({
+      next: (data) => {
+        this.historialGeneral.set(data ?? []);
+        this.loadingHistorialGeneral.set(false);
+      },
+      error: (err) => {
+        this.loadingHistorialGeneral.set(false);
+        this.historialGeneral.set([]);
+        this.error.set(this.extractErrorMessage(err, 'No se pudo cargar el historial de compras.'));
+      },
+    });
+  }
+
   loadCompras(): void {
     this.loading.set(true);
     this.error.set(null);
@@ -135,6 +173,9 @@ export class GestionComprasComponent implements OnInit {
     this.error.set(null);
     this.mensaje.set(null);
     this.avisoProveedor.set(null);
+    this.paso.set('detalle');
+    this.historial.set([]);
+    this.imprimiendoId.set(null);
     this.editMode.set(false);
     this.costCenterId.set(null);
     this.receiptPrefix.set('');
@@ -175,6 +216,9 @@ export class GestionComprasComponent implements OnInit {
   cerrarDetalle(): void {
     this.compraSeleccionada.set(null);
     this.avisoProveedor.set(null);
+    this.paso.set('detalle');
+    this.historial.set([]);
+    this.imprimiendoId.set(null);
     this.editMode.set(false);
     this.showProveedorModal.set(false);
     this.costCenterId.set(null);
@@ -254,6 +298,9 @@ export class GestionComprasComponent implements OnInit {
         this.avisoProveedor.set(
           `Proveedor asignado: ${actualizada.proveedorNombre}. Se equilibra el número de compras del mes.`
         );
+        if (this.paso() === 'historial') {
+          this.cargarHistorial();
+        }
         this.loadCompras();
       },
       error: (err) => {
@@ -266,6 +313,115 @@ export class GestionComprasComponent implements OnInit {
   seleccionarProveedor(proveedor: CompraProveedorSeleccion): void {
     this.proveedorEdit.set(proveedor);
     this.showProveedorModal.set(false);
+    if (this.paso() === 'historial') {
+      this.cargarHistorial();
+    }
+  }
+
+  irAPaso(paso: PasoValidacion): void {
+    this.paso.set(paso);
+    if (paso === 'historial') {
+      this.cargarHistorial();
+    }
+  }
+
+  cargarHistorial(): void {
+    const proveedor = this.proveedorEdit();
+    if (!proveedor?.proveedorId) {
+      this.historial.set([]);
+      return;
+    }
+
+    this.loadingHistorial.set(true);
+    this.comprasService.listar('CONFIRMADA').subscribe({
+      next: (data) => {
+        this.historial.set(
+          (data ?? []).filter(
+            (compra) =>
+              compra.proveedorTipo === proveedor.tipo && compra.proveedorId === proveedor.proveedorId
+          )
+        );
+        this.loadingHistorial.set(false);
+      },
+      error: (err) => {
+        this.loadingHistorial.set(false);
+        this.historial.set([]);
+        this.error.set(this.extractErrorMessage(err, 'No se pudo cargar el historial de compras.'));
+      },
+    });
+  }
+
+  imprimirComprobanteActual(): void {
+    const compra = this.compraSeleccionada();
+    const proveedor = this.proveedorEdit();
+    if (!compra || !proveedor) {
+      return;
+    }
+
+    const user = this.auth.currentUser();
+    const nombreUsuario = [user?.nombre, user?.apellido].filter(Boolean).join(' ').trim();
+    this.facturaPrintService.imprimir({
+      factura: compra.numeroFactura,
+      fecha: new Date(compra.createdAt),
+      comercioNombre: user?.comercioNombre ?? 'Comercio',
+      usuarioNombre: nombreUsuario || user?.username || compra.usuarioRegistroNombre || 'Usuario',
+      usuarioUsername: user?.username ?? compra.usuarioRegistroNombre ?? '',
+      proveedor,
+      items: this.itemsEdit().map((item) => ({
+        nombre: item.producto.nombreInterno,
+        pesoKg: this.pesoNetoItem(item),
+        precioKg: productoPrecioKg(item.producto),
+        total: this.itemTotal(item),
+        empaque: this.empaqueLabel(item.empaque),
+        unidades: productoEsUnidad(item.producto) ? unidadesItem(item.unidades) : undefined,
+      })),
+      total: this.subtotalEdit(),
+      pesoTotal: this.pesoNetoTotalEdit(),
+    });
+  }
+
+  imprimirComprobanteHistorial(compra: Compra): void {
+    if (this.imprimiendoId() != null) {
+      return;
+    }
+
+    this.imprimiendoId.set(compra.id);
+    this.error.set(null);
+    this.comprasService.obtener(compra.id).subscribe({
+      next: (detalle) => {
+        this.imprimiendoId.set(null);
+        this.imprimirCompraGuardada(detalle);
+      },
+      error: (err) => {
+        this.imprimiendoId.set(null);
+        this.error.set(this.extractErrorMessage(err, 'No se pudo imprimir el comprobante.'));
+      },
+    });
+  }
+
+  private imprimirCompraGuardada(compra: Compra): void {
+    const user = this.auth.currentUser();
+    const nombreUsuario = [user?.nombre, user?.apellido].filter(Boolean).join(' ').trim();
+    const fecha = compra.confirmedAt ?? compra.createdAt;
+
+    this.facturaPrintService.imprimir({
+      factura: compra.numeroFactura,
+      fecha: new Date(fecha),
+      comercioNombre: user?.comercioNombre ?? 'Comercio',
+      usuarioNombre: compra.usuarioRegistroNombre || nombreUsuario || user?.username || 'Usuario',
+      usuarioUsername: compra.usuarioRegistroNombre || user?.username || '',
+      proveedor: compraProveedorFromCompra(compra),
+      items: (compra.detalle ?? []).map((linea) => ({
+        nombre: linea.productoNombre ?? `Producto ${linea.productoId}`,
+        pesoKg: Number(linea.pesoKg) || 0,
+        precioKg: Number(linea.precioUnitario) || 0,
+        total: Number(linea.subtotal) || 0,
+        empaque: this.empaqueLabel(linea.empaque),
+        unidades: linea.unidades && linea.unidades > 0 ? Number(linea.unidades) : undefined,
+      })),
+      total: Number(compra.total) || 0,
+      pesoTotal: Number(compra.pesoTotal) || 0,
+    });
   }
 
   ajustarUnidades(productoId: number, delta: number): void {

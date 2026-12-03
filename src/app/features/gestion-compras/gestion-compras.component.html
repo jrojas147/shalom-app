@@ -14,6 +14,36 @@
     <div class="rp-alert rp-alert--warning">{{ mensaje() }}</div>
   }
 
+  <nav class="gestion-compras-steps" aria-label="Vistas de compras">
+    <button
+      type="button"
+      class="gestion-compras-step"
+      [class.active]="vista() === 'pendientes'"
+      [attr.aria-current]="vista() === 'pendientes' ? 'step' : null"
+      (click)="verPendientes()"
+    >
+      <span class="gestion-compras-step__numero">1</span>
+      <span class="gestion-compras-step__texto">
+        <strong>Pendientes</strong>
+        <small>Pre-compras por confirmar</small>
+      </span>
+    </button>
+    <button
+      type="button"
+      class="gestion-compras-step"
+      [class.active]="vista() === 'historial'"
+      [attr.aria-current]="vista() === 'historial' ? 'step' : null"
+      (click)="verHistorial()"
+    >
+      <span class="gestion-compras-step__numero">2</span>
+      <span class="gestion-compras-step__texto">
+        <strong>Historial</strong>
+        <small>Compras confirmadas</small>
+      </span>
+    </button>
+  </nav>
+
+  @if (vista() === 'pendientes') {
   <section class="rp-panel">
     <div class="panel-header">
       <h2>Pre-compras pendientes</h2>
@@ -123,6 +153,123 @@
       </div>
     }
   </section>
+  } @else {
+    <section class="rp-panel">
+      <div class="panel-header">
+        <h2>Historial de compras</h2>
+      </div>
+
+      @if (loadingHistorialGeneral()) {
+        <p class="rp-loading">Cargando historial...</p>
+      } @else {
+        <div class="gestion-compras__table-wrap">
+          <table class="rp-table">
+            <thead>
+              <tr>
+                <th>Factura</th>
+                <th>Fecha</th>
+                <th>Tipo proveedor</th>
+                <th>Proveedor</th>
+                <th>Peso</th>
+                <th>Total</th>
+                <th>Pago</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (compra of historialGeneral(); track compra.id) {
+                <tr>
+                  <td class="cell-mono">{{ compra.numeroFactura }}</td>
+                  <td class="cell-secondary">
+                    {{ (compra.confirmedAt ?? compra.createdAt) | date: 'dd/MM/yyyy HH:mm' }}
+                  </td>
+                  <td class="cell-secondary">{{ compraProveedorTipoLabel(compra.proveedorTipo) }}</td>
+                  <td>
+                    <span class="cell-primary">{{ compra.proveedorNombre }}</span>
+                    @if (compra.sucursalNombre) {
+                      <span class="cell-secondary"> — {{ compra.sucursalNombre }}</span>
+                    }
+                  </td>
+                  <td class="cell-secondary">{{ formatPeso(compra.pesoTotal) }} KG</td>
+                  <td class="cell-secondary">{{ formatCurrency(compra.total) }}</td>
+                  <td>
+                    <span
+                      class="rp-badge"
+                      [class.rp-badge--warning]="compra.estadoPago === 'PENDIENTE'"
+                      [class.rp-badge--success]="compra.estadoPago === 'PAGADO'"
+                    >
+                      {{ compra.estadoPago === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
+                    </span>
+                  </td>
+                  <td class="cell-actions">
+                    <button
+                      type="button"
+                      class="rp-btn rp-btn--secondary"
+                      [disabled]="imprimiendoId() != null"
+                      (click)="imprimirComprobanteHistorial(compra)"
+                    >
+                      {{ imprimiendoId() === compra.id ? 'Imprimiendo...' : 'Imprimir' }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="rp-empty">No hay compras confirmadas</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="gestion-compras__cards">
+          @for (compra of historialGeneral(); track compra.id) {
+            <article class="compra-card">
+              <header class="compra-card__header">
+                <strong class="cell-mono">{{ compra.numeroFactura }}</strong>
+                <span
+                  class="rp-badge"
+                  [class.rp-badge--warning]="compra.estadoPago === 'PENDIENTE'"
+                  [class.rp-badge--success]="compra.estadoPago === 'PAGADO'"
+                >
+                  {{ compra.estadoPago === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
+                </span>
+              </header>
+              <p class="compra-card__proveedor">
+                {{ compra.proveedorNombre }}
+                @if (compra.sucursalNombre) {
+                  <span> — {{ compra.sucursalNombre }}</span>
+                }
+              </p>
+              <p class="compra-card__meta">
+                {{ compraProveedorTipoLabel(compra.proveedorTipo) }}
+                · {{ (compra.confirmedAt ?? compra.createdAt) | date: 'dd/MM/yyyy HH:mm' }}
+              </p>
+              <dl class="compra-card__stats">
+                <div>
+                  <dt>Peso</dt>
+                  <dd>{{ formatPeso(compra.pesoTotal) }} KG</dd>
+                </div>
+                <div>
+                  <dt>Total</dt>
+                  <dd>{{ formatCurrency(compra.total) }}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                class="rp-btn rp-btn--secondary compra-card__action"
+                [disabled]="imprimiendoId() != null"
+                (click)="imprimirComprobanteHistorial(compra)"
+              >
+                {{ imprimiendoId() === compra.id ? 'Imprimiendo...' : 'Imprimir comprobante' }}
+              </button>
+            </article>
+          } @empty {
+            <p class="rp-empty">No hay compras confirmadas</p>
+          }
+        </div>
+      }
+    </section>
+  }
 </div>
 
 @if (compraSeleccionada(); as compra) {
@@ -135,6 +282,36 @@
       <div class="rp-alert rp-alert--error">{{ error() }}</div>
     }
 
+    <nav class="gestion-compras-steps" aria-label="Pasos de validación">
+      <button
+        type="button"
+        class="gestion-compras-step"
+        [class.active]="paso() === 'detalle'"
+        [attr.aria-current]="paso() === 'detalle' ? 'step' : null"
+        (click)="irAPaso('detalle')"
+      >
+        <span class="gestion-compras-step__numero">1</span>
+        <span class="gestion-compras-step__texto">
+          <strong>Detalle</strong>
+          <small>Productos y confirmación</small>
+        </span>
+      </button>
+      <button
+        type="button"
+        class="gestion-compras-step"
+        [class.active]="paso() === 'historial'"
+        [attr.aria-current]="paso() === 'historial' ? 'step' : null"
+        (click)="irAPaso('historial')"
+      >
+        <span class="gestion-compras-step__numero">2</span>
+        <span class="gestion-compras-step__texto">
+          <strong>Historial</strong>
+          <small>Compras confirmadas</small>
+        </span>
+      </button>
+    </nav>
+
+    @if (paso() === 'detalle') {
     <div class="gestion-compras-modal">
       <div class="gestion-compras-modal__meta">
         <div>
@@ -403,6 +580,84 @@
         </button>
       </div>
     </div>
+    } @else {
+      <div class="gestion-compras-modal">
+        <div class="gestion-compras-historial__actual">
+          <div>
+            <span class="meta-label">Esta pre-compra</span>
+            <strong class="cell-mono">{{ compra.numeroFactura }}</strong>
+            <p class="gestion-compras-historial__hint">
+              @if (proveedorEdit(); as proveedor) {
+                {{ compraProveedorEtiqueta(proveedor) }}
+                ·
+              }
+              {{ formatCurrency(subtotalEdit()) }}
+              · {{ formatPeso(pesoNetoTotalEdit()) }} KG
+            </p>
+          </div>
+          <button type="button" class="rp-btn rp-btn--secondary" (click)="imprimirComprobanteActual()">
+            Imprimir comprobante
+          </button>
+        </div>
+
+        <div class="gestion-compras-modal__section">
+          <h3>Compras confirmadas de este proveedor</h3>
+          @if (loadingHistorial()) {
+            <p class="rp-loading">Cargando historial...</p>
+          } @else {
+            <div class="gestion-compras-modal__table-wrap">
+              <table class="rp-table gestion-compras-modal__table">
+                <thead>
+                  <tr>
+                    <th>Factura</th>
+                    <th>Fecha</th>
+                    <th>Peso</th>
+                    <th>Total</th>
+                    <th>Pago</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of historial(); track item.id) {
+                    <tr>
+                      <td class="cell-mono">{{ item.numeroFactura }}</td>
+                      <td class="cell-secondary">
+                        {{ (item.confirmedAt ?? item.createdAt) | date: 'dd/MM/yyyy HH:mm' }}
+                      </td>
+                      <td class="cell-secondary">{{ formatPeso(item.pesoTotal) }} KG</td>
+                      <td class="cell-secondary">{{ formatCurrency(item.total) }}</td>
+                      <td>
+                        <span
+                          class="rp-badge"
+                          [class.rp-badge--warning]="item.estadoPago === 'PENDIENTE'"
+                          [class.rp-badge--success]="item.estadoPago === 'PAGADO'"
+                        >
+                          {{ item.estadoPago === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
+                        </span>
+                      </td>
+                      <td class="cell-actions">
+                        <button
+                          type="button"
+                          class="rp-btn rp-btn--secondary"
+                          [disabled]="imprimiendoId() != null"
+                          (click)="imprimirComprobanteHistorial(item)"
+                        >
+                          {{ imprimiendoId() === item.id ? 'Imprimiendo...' : 'Imprimir' }}
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="rp-empty">Este proveedor no tiene compras confirmadas</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    }
   </app-rp-modal>
 }
 
