@@ -81,6 +81,8 @@ export class ComprasService {
       medioCajaId: payload.medioCajaId ?? null,
       fechaElaboracion: payload.fechaElaboracion ?? null,
       paymentTypeId: payload.paymentTypeId ?? null,
+      bonoAmbiental: payload.bonoAmbiental ?? 0,
+      bonoTransporte: payload.bonoTransporte ?? 0,
     });
   }
 
