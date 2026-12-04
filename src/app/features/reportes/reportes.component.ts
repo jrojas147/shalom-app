@@ -495,17 +495,6 @@ export class ReportesComponent implements OnInit {
     return value?.trim() || '—';
   }
 
-  tipoCuentaLabel(tipo: string | null | undefined): string {
-    switch (tipo?.trim().toUpperCase()) {
-      case 'AHORROS':
-        return 'Ahorros';
-      case 'CORRIENTE':
-        return 'Corriente';
-      default:
-        return this.texto(tipo);
-    }
-  }
-
   sexoLabel(sexo: string | null | undefined): string {
     switch (sexo?.trim().toUpperCase()) {
       case 'M':
