@@ -14,6 +14,7 @@ import {
   ReporteProveedor,
   ReporteRangoFechas,
   ReporteRecicladorHijo,
+  ReporteSucursal,
   ReporteStockBodega,
   ReporteVenta,
 } from '../models/reporte.model';
@@ -78,6 +79,19 @@ export class ReportesService {
   getHijosRecicladores(soloActivos: boolean): Observable<ReporteRecicladorHijo[]> {
     return this.http.get<ReporteRecicladorHijo[]>(`${this.baseUrl}/recicladores/hijos`, {
       params: new HttpParams().set('soloActivos', soloActivos),
+    });
+  }
+
+  getSucursales(soloActivos: boolean): Observable<ReporteSucursal[]> {
+    return this.http.get<ReporteSucursal[]>(`${this.baseUrl}/sucursales`, {
+      params: new HttpParams().set('soloActivos', soloActivos),
+    });
+  }
+
+  exportarSucursales(soloActivos: boolean): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/sucursales/excel`, {
+      params: new HttpParams().set('soloActivos', soloActivos),
+      responseType: 'blob',
     });
   }
 

@@ -69,6 +69,7 @@
               <th>Municipio</th>
               <th>Administrador</th>
               <th>Apartamentos</th>
+              <th>Cuenta contable</th>
               <th>Estado</th>
               <th></th>
             </tr>
@@ -86,6 +87,7 @@
                 </td>
                 <td class="cell-secondary">{{ administradorNombre(sucursal) }}</td>
                 <td class="cell-secondary">{{ sucursal.numApartamentos }}</td>
+                <td class="cell-secondary">{{ sucursal.cuentaContable || '—' }}</td>
                 <td>
                   <span
                     class="rp-badge"
@@ -474,6 +476,22 @@
         <div class="rp-field">
           <label for="numeroCuenta">Número de cuenta</label>
           <input id="numeroCuenta" type="text" formControlName="numeroCuenta" maxlength="50" />
+        </div>
+        <div class="rp-field">
+          <label for="cuentaContable">Cuenta contable</label>
+          <input
+            id="cuentaContable"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            formControlName="cuentaContable"
+            placeholder="Ej. 425051"
+          />
+          <span class="rp-hint">Código numérico del plan de cuentas de Siigo.</span>
+          @if (conjuntoForm.controls.cuentaContable.touched && conjuntoForm.controls.cuentaContable.invalid) {
+            <span class="rp-hint err">Ingrese solo números</span>
+          }
         </div>
         <div class="rp-field">
           <label for="tipoCuenta">Tipo de cuenta</label>

@@ -81,6 +81,36 @@ export interface ReporteProveedor {
   createdAt: string;
 }
 
+export interface ReporteSucursal {
+  sucursalId: number;
+  idSucursal: number;
+  nombre: string;
+  nit: string;
+  numApartamentos: number;
+  email: string | null;
+  departamento: string;
+  municipio: string;
+  direccion: string;
+  banco: string | null;
+  numeroCuenta: string | null;
+  tipoCuenta: string | null;
+  cuentaContable: string | null;
+  fechaAlta: string;
+  activo: boolean;
+  administradorNombre: string | null;
+  administradorDocumento: string | null;
+  administradorTelefono: string | null;
+  recicladorId: number | null;
+  proveedorNombre: string | null;
+  proveedorTipoDocumento: string | null;
+  proveedorDocumento: string | null;
+  proveedorTelefono: string | null;
+  proveedorEmail: string | null;
+  proveedorActivo: boolean;
+  fechaInicio: string | null;
+  asociacionActiva: boolean;
+}
+
 export interface ReporteRecicladorHijo {
   id: number;
   recicladorId: number;

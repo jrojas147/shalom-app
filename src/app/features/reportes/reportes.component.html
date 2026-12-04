@@ -91,7 +91,7 @@
           </label>
         }
 
-        @if (subreporte() === 'clientes' || subreporte() === 'proveedores' || subreporte() === 'hijos-recicladores') {
+        @if (subreporte() === 'clientes' || subreporte() === 'proveedores' || subreporte() === 'hijos-recicladores' || subreporte() === 'sucursales') {
           <label class="reportes__checkbox">
             <input
               type="checkbox"
@@ -389,6 +389,80 @@
                 } @empty {
                   <tr>
                     <td colspan="8" class="cell-empty">No hay proveedores registrados.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          @case ('sucursales') {
+            <table class="rp-table reportes-sucursales">
+              <thead>
+                <tr>
+                  <th>Id sucursal</th>
+                  <th>Conjunto</th>
+                  <th>NIT</th>
+                  <th>Municipio</th>
+                  <th>Dirección</th>
+                  <th>Apartamentos</th>
+                  <th>Administrador</th>
+                  <th>Cuenta contable</th>
+                  <th>Banco</th>
+                  <th>Estado</th>
+                  <th>Proveedor interno</th>
+                  <th>Documento</th>
+                  <th>Teléfono</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of sucursales() ?? []; track fila.sucursalId + '-' + (fila.recicladorId ?? 'sin')) {
+                  <tr>
+                    <td class="cell-mono">{{ fila.idSucursal }}</td>
+                    <td class="cell-primary">{{ fila.nombre }}</td>
+                    <td class="cell-mono">{{ fila.nit }}</td>
+                    <td class="cell-secondary">{{ fila.municipio }}</td>
+                    <td class="cell-secondary">{{ fila.direccion }}</td>
+                    <td class="cell-secondary">{{ fila.numApartamentos }}</td>
+                    <td class="cell-secondary">{{ texto(fila.administradorNombre) }}</td>
+                    <td class="cell-mono">{{ texto(fila.cuentaContable) }}</td>
+                    <td class="cell-secondary">
+                      {{ texto(fila.banco) }}
+                      @if (fila.tipoCuenta) {
+                        <span class="cell-sub">{{ tipoCuentaLabel(fila.tipoCuenta) }}</span>
+                      }
+                    </td>
+                    <td>
+                      <span
+                        class="rp-badge"
+                        [class.rp-badge--success]="fila.activo"
+                        [class.rp-badge--neutral]="!fila.activo"
+                      >
+                        {{ fila.activo ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (fila.recicladorId) {
+                        <span class="cell-primary">{{ fila.proveedorNombre }}</span>
+                        @if (!fila.proveedorActivo || !fila.asociacionActiva) {
+                          <span class="cell-sub">
+                            {{ !fila.asociacionActiva ? 'Asociación inactiva' : 'Proveedor inactivo' }}
+                          </span>
+                        }
+                      } @else {
+                        <span class="cell-secondary">Sin proveedor</span>
+                      }
+                    </td>
+                    <td class="cell-mono">
+                      @if (fila.recicladorId) {
+                        {{ fila.proveedorTipoDocumento }} {{ fila.proveedorDocumento }}
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="cell-secondary">{{ texto(fila.proveedorTelefono) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="13" class="cell-empty">No hay sucursales registradas.</td>
                   </tr>
                 }
               </tbody>

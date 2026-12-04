@@ -243,6 +243,16 @@
   overflow-x: auto;
 }
 
+.reportes-sucursales {
+  width: 100%;
+  min-width: 72rem;
+
+  th,
+  td {
+    white-space: nowrap;
+  }
+}
+
 .cell-num {
   text-align: right;
   white-space: nowrap;

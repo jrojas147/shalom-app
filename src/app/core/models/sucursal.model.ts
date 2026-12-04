@@ -23,6 +23,7 @@ export interface Sucursal {
   banco?: string;
   numeroCuenta?: string;
   tipoCuenta?: TipoCuenta;
+  cuentaContable?: string;
   fechaAlta: string;
   activo: boolean;
 }
@@ -40,6 +41,7 @@ export interface SucursalRequest {
   banco?: string;
   numeroCuenta?: string;
   tipoCuenta?: TipoCuenta;
+  cuentaContable?: string;
   fechaAlta?: string;
   activo?: boolean;
 }

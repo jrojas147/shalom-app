@@ -19,6 +19,7 @@ import {
   ReporteProveedor,
   ReporteRangoFechas,
   ReporteRecicladorHijo,
+  ReporteSucursal,
   ReporteStockBodega,
   ReporteVenta,
   reporteCajaEstadoLabel,
@@ -32,6 +33,7 @@ type SubreporteId =
   | 'compras'
   | 'proveedores'
   | 'hijos-recicladores'
+  | 'sucursales'
   | 'ventas'
   | 'clientes'
   | 'cajas'
@@ -63,7 +65,7 @@ const GRUPOS: GrupoInfo[] = [
   {
     id: 'compras',
     titulo: 'Compras',
-    descripcion: 'Compras, proveedores e hijos',
+    descripcion: 'Compras, proveedores, hijos y sucursales',
     subreportes: [
       {
         id: 'compras',
@@ -79,6 +81,11 @@ const GRUPOS: GrupoInfo[] = [
         id: 'hijos-recicladores',
         titulo: 'Hijos',
         descripcion: 'Hijos de los recicladores internos',
+      },
+      {
+        id: 'sucursales',
+        titulo: 'Sucursales',
+        descripcion: 'Sucursales y proveedores internos asociados',
       },
     ],
   },
@@ -183,6 +190,7 @@ export class ReportesComponent implements OnInit {
   readonly clientes = signal<ReporteCliente[] | null>(null);
   readonly proveedores = signal<ReporteProveedor[] | null>(null);
   readonly hijosRecicladores = signal<ReporteRecicladorHijo[] | null>(null);
+  readonly sucursales = signal<ReporteSucursal[] | null>(null);
   readonly cajas = signal<ReporteCaja[] | null>(null);
   readonly movimientos = signal<ReporteMovimientoCaja[] | null>(null);
   readonly gastos = signal<ReporteGasto[] | null>(null);
@@ -190,6 +198,7 @@ export class ReportesComponent implements OnInit {
   readonly stockBodega = signal<ReporteStockBodega[] | null>(null);
 
   readonly loading = signal(false);
+  private cargaId = 0;
   readonly exporting = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -305,6 +314,7 @@ export class ReportesComponent implements OnInit {
     this.clientes.set(null);
     this.proveedores.set(null);
     this.hijosRecicladores.set(null);
+    this.sucursales.set(null);
     this.cargar();
   }
 
@@ -315,53 +325,62 @@ export class ReportesComponent implements OnInit {
       return;
     }
 
+    const cargaId = ++this.cargaId;
     this.loading.set(true);
     this.error.set(null);
     const soloActivos = !this.incluirInactivos();
 
     switch (paso) {
       case 'compras':
-        this.suscribir(this.reportesService.getCompras(rango!, this.estadoCompra()), (data) =>
+        this.suscribir(cargaId, this.reportesService.getCompras(rango!, this.estadoCompra()), (data) =>
           this.compras.set(data)
         );
         break;
       case 'ventas':
-        this.suscribir(this.reportesService.getVentas(rango!), (data) => this.ventas.set(data));
+        this.suscribir(cargaId, this.reportesService.getVentas(rango!), (data) => this.ventas.set(data));
         break;
       case 'clientes':
-        this.suscribir(this.reportesService.getClientes(soloActivos), (data) =>
+        this.suscribir(cargaId, this.reportesService.getClientes(soloActivos), (data) =>
           this.clientes.set(data)
         );
         break;
       case 'proveedores':
         this.suscribir(
+          cargaId,
           this.reportesService.getProveedores(this.tipoProveedor(), soloActivos),
           (data) => this.proveedores.set(data)
         );
         break;
       case 'hijos-recicladores':
-        this.suscribir(this.reportesService.getHijosRecicladores(soloActivos), (data) =>
+        this.suscribir(cargaId, this.reportesService.getHijosRecicladores(soloActivos), (data) =>
           this.hijosRecicladores.set(data)
         );
         break;
+      case 'sucursales':
+        this.suscribir(
+          cargaId,
+          this.reportesService.getSucursales(soloActivos),
+          (data) => this.sucursales.set(data)
+        );
+        break;
       case 'cajas':
-        this.suscribir(this.reportesService.getCajas(rango!), (data) => this.cajas.set(data));
+        this.suscribir(cargaId, this.reportesService.getCajas(rango!), (data) => this.cajas.set(data));
         break;
       case 'movimientos':
-        this.suscribir(this.reportesService.getMovimientosCaja(rango!), (data) =>
+        this.suscribir(cargaId, this.reportesService.getMovimientosCaja(rango!), (data) =>
           this.movimientos.set(data)
         );
         break;
       case 'gastos':
-        this.suscribir(this.reportesService.getGastos(rango!), (data) => this.gastos.set(data));
+        this.suscribir(cargaId, this.reportesService.getGastos(rango!), (data) => this.gastos.set(data));
         break;
       case 'movimientos-productos':
-        this.suscribir(this.reportesService.getMovimientosProductos(rango!), (data) =>
+        this.suscribir(cargaId, this.reportesService.getMovimientosProductos(rango!), (data) =>
           this.movimientosProductos.set(data)
         );
         break;
       case 'stock-bodega':
-        this.suscribir(this.reportesService.getStockBodega(), (data) => this.stockBodega.set(data));
+        this.suscribir(cargaId, this.reportesService.getStockBodega(), (data) => this.stockBodega.set(data));
         break;
     }
   }
@@ -399,6 +418,10 @@ export class ReportesComponent implements OnInit {
       case 'hijos-recicladores':
         descarga$ = this.reportesService.exportarHijosRecicladores(soloActivos);
         nombre = 'reporte-hijos-recicladores.xlsx';
+        break;
+      case 'sucursales':
+        descarga$ = this.reportesService.exportarSucursales(soloActivos);
+        nombre = 'reporte-sucursales.xlsx';
         break;
       case 'cajas':
         descarga$ = this.reportesService.exportarCajas(rango!);
@@ -472,6 +495,17 @@ export class ReportesComponent implements OnInit {
     return value?.trim() || '—';
   }
 
+  tipoCuentaLabel(tipo: string | null | undefined): string {
+    switch (tipo?.trim().toUpperCase()) {
+      case 'AHORROS':
+        return 'Ahorros';
+      case 'CORRIENTE':
+        return 'Corriente';
+      default:
+        return this.texto(tipo);
+    }
+  }
+
   sexoLabel(sexo: string | null | undefined): string {
     switch (sexo?.trim().toUpperCase()) {
       case 'M':
@@ -528,6 +562,8 @@ export class ReportesComponent implements OnInit {
         return this.proveedores();
       case 'hijos-recicladores':
         return this.hijosRecicladores();
+      case 'sucursales':
+        return this.sucursales();
       case 'cajas':
         return this.cajas();
       case 'movimientos':
@@ -555,13 +591,19 @@ export class ReportesComponent implements OnInit {
     return { desde, hasta };
   }
 
-  private suscribir<T>(fuente: Observable<T>, onData: (data: T) => void): void {
+  private suscribir<T>(cargaId: number, fuente: Observable<T>, onData: (data: T) => void): void {
     fuente.subscribe({
       next: (data) => {
+        if (cargaId !== this.cargaId) {
+          return;
+        }
         onData(data);
         this.loading.set(false);
       },
       error: (err) => {
+        if (cargaId !== this.cargaId) {
+          return;
+        }
         this.loading.set(false);
         void this.mostrarError(err);
       },
