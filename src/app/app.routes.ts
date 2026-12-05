@@ -6,7 +6,7 @@ const loadInicio = () =>
   import('./features/inicio/inicio.component').then((m) => m.InicioComponent);
 
 const adminDireccion = roleGuard(['ADMIN', 'DIRECCION', 'GERENCIA']);
-const preCompraAccess = roleGuard(['OPERADOR', 'DIRECCION', 'GERENCIA']);
+const preCompraAccess = roleGuard(['ADMIN', 'OPERADOR', 'DIRECCION', 'GERENCIA']);
 const operadorModules = roleGuard(['ADMIN', 'DIRECCION', 'OPERADOR', 'GERENCIA']);
 
 export const routes: Routes = [
