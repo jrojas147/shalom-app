@@ -21,7 +21,7 @@ export interface RegistrarGastoRequest {
   medioCajaId: number;
   monto: number;
   observacion?: string;
-  terceroIdentificacion: string;
+  terceroIdentificacion?: string;
   terceroNombre?: string;
   terceroSucursal?: number;
 }

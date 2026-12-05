@@ -38,7 +38,7 @@
       <div>
         <h2>Nuevo gasto</h2>
         <p class="gastos__desc">
-          El monto se descuenta del medio de pago. El gasto queda en Shalom y no se envía a Siigo.
+          El monto se descuenta del medio de pago. El gasto queda registrado en Shalom.
         </p>
       </div>
     </div>
@@ -70,19 +70,6 @@
       </div>
 
       <div class="rp-field">
-        <label for="terceroKey">Proveedor Siigo</label>
-        <select id="terceroKey" formControlName="terceroKey">
-          <option value="">
-            {{ loadingProveedores() ? 'Cargando proveedores...' : 'Seleccione el proveedor' }}
-          </option>
-          @for (proveedor of proveedoresSiigo(); track proveedorKey(proveedor)) {
-            <option [value]="proveedorKey(proveedor)">{{ etiquetaProveedor(proveedor) }}</option>
-          }
-        </select>
-        <p class="rp-hint">Lista de proveedores activos en Siigo.</p>
-      </div>
-
-      <div class="rp-field">
         <label for="monto">Monto</label>
         <input
           id="monto"
@@ -109,7 +96,7 @@
         <button
           type="submit"
           class="rp-btn rp-btn--primary"
-          [disabled]="saving() || loadingProveedores() || form.invalid || !cajaAbierta()"
+          [disabled]="saving() || form.invalid || !cajaAbierta()"
         >
           {{ saving() ? 'Registrando...' : 'Registrar gasto' }}
         </button>
