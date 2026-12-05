@@ -16,6 +16,7 @@ import {
   ReporteGasto,
   ReporteMovimientoCaja,
   ReporteMovimientoProducto,
+  ReportePagoRetribucion,
   ReporteProveedor,
   ReporteRangoFechas,
   ReporteRecicladorHijo,
@@ -31,6 +32,7 @@ import { formatCurrencyCo } from '../../core/utils/currency.util';
 type GrupoReporte = 'compras' | 'ventas' | 'caja' | 'inventario';
 type SubreporteId =
   | 'compras'
+  | 'retribuciones'
   | 'proveedores'
   | 'hijos-recicladores'
   | 'sucursales'
@@ -65,12 +67,17 @@ const GRUPOS: GrupoInfo[] = [
   {
     id: 'compras',
     titulo: 'Compras',
-    descripcion: 'Compras, proveedores, hijos y sucursales',
+    descripcion: 'Compras, retribuciones, proveedores, hijos y sucursales',
     subreportes: [
       {
         id: 'compras',
         titulo: 'Compras',
         descripcion: 'Registro de compras realizadas',
+      },
+      {
+        id: 'retribuciones',
+        titulo: 'Retribuciones',
+        descripcion: 'Pagos de retribución realizados',
       },
       {
         id: 'proveedores',
@@ -186,6 +193,7 @@ export class ReportesComponent implements OnInit {
   readonly incluirInactivos = signal(false);
 
   readonly compras = signal<ReporteCompra[] | null>(null);
+  readonly retribuciones = signal<ReportePagoRetribucion[] | null>(null);
   readonly ventas = signal<ReporteVenta[] | null>(null);
   readonly clientes = signal<ReporteCliente[] | null>(null);
   readonly proveedores = signal<ReporteProveedor[] | null>(null);
@@ -203,6 +211,17 @@ export class ReportesComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly totalesCompras = computed(() => sumar(this.compras() ?? []));
+  readonly totalesRetribuciones = computed(() => {
+    const filas = this.retribuciones() ?? [];
+    return filas.reduce(
+      (acc, fila) => ({
+        pagado: acc.pagado + Number(fila.pagadoCaja || 0),
+        ambiental: acc.ambiental + Number(fila.bonoAmbiental || 0),
+        transporte: acc.transporte + Number(fila.bonoTransporte || 0),
+      }),
+      { pagado: 0, ambiental: 0, transporte: 0 }
+    );
+  });
   readonly totalesVentas = computed(() => {
     const ventas = this.ventas() ?? [];
     return {
@@ -336,6 +355,11 @@ export class ReportesComponent implements OnInit {
           this.compras.set(data)
         );
         break;
+      case 'retribuciones':
+        this.suscribir(cargaId, this.reportesService.getRetribuciones(rango!), (data) =>
+          this.retribuciones.set(data)
+        );
+        break;
       case 'ventas':
         this.suscribir(cargaId, this.reportesService.getVentas(rango!), (data) => this.ventas.set(data));
         break;
@@ -403,6 +427,10 @@ export class ReportesComponent implements OnInit {
         descarga$ = this.reportesService.exportarCompras(rango!, this.estadoCompra());
         nombre = `reporte-compras_${rango!.desde}_${rango!.hasta}.xlsx`;
         break;
+      case 'retribuciones':
+        descarga$ = this.reportesService.exportarRetribuciones(rango!);
+        nombre = `reporte-retribuciones_${rango!.desde}_${rango!.hasta}.xlsx`;
+        break;
       case 'ventas':
         descarga$ = this.reportesService.exportarVentas(rango!);
         nombre = `reporte-ventas_${rango!.desde}_${rango!.hasta}.xlsx`;
@@ -467,6 +495,7 @@ export class ReportesComponent implements OnInit {
   usaFechas(paso: SubreporteId = this.subreporte()): boolean {
     return (
       paso === 'compras' ||
+      paso === 'retribuciones' ||
       paso === 'ventas' ||
       paso === 'cajas' ||
       paso === 'movimientos' ||
@@ -531,6 +560,7 @@ export class ReportesComponent implements OnInit {
 
   private recargarPorFechas(): void {
     this.compras.set(null);
+    this.retribuciones.set(null);
     this.ventas.set(null);
     this.cajas.set(null);
     this.movimientos.set(null);
@@ -543,6 +573,8 @@ export class ReportesComponent implements OnInit {
     switch (paso) {
       case 'compras':
         return this.compras();
+      case 'retribuciones':
+        return this.retribuciones();
       case 'ventas':
         return this.ventas();
       case 'clientes':

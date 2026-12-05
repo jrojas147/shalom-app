@@ -11,6 +11,7 @@ import {
   ReporteGasto,
   ReporteMovimientoCaja,
   ReporteMovimientoProducto,
+  ReportePagoRetribucion,
   ReporteProveedor,
   ReporteRangoFechas,
   ReporteRecicladorHijo,
@@ -33,6 +34,19 @@ export class ReportesService {
   exportarCompras(rango: ReporteRangoFechas, estado: ReporteCompraEstado | null): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/compras/excel`, {
       params: this.comprasParams(rango, estado),
+      responseType: 'blob',
+    });
+  }
+
+  getRetribuciones(rango: ReporteRangoFechas): Observable<ReportePagoRetribucion[]> {
+    return this.http.get<ReportePagoRetribucion[]>(`${this.baseUrl}/retribuciones`, {
+      params: this.rangoParams(rango),
+    });
+  }
+
+  exportarRetribuciones(rango: ReporteRangoFechas): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/retribuciones/excel`, {
+      params: this.rangoParams(rango),
       responseType: 'blob',
     });
   }

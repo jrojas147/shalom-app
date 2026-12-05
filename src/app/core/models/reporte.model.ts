@@ -33,6 +33,23 @@ export interface ReporteCompra {
   detalle: ReporteLinea[];
 }
 
+export interface ReportePagoRetribucion {
+  compraId: number;
+  numeroFactura: string;
+  fechaPago: string;
+  proveedorTipo: TipoProveedor;
+  proveedorDocumento: string | null;
+  proveedorNombre: string;
+  sucursalNombre: string | null;
+  total: number;
+  bonoAmbiental: number;
+  bonoTransporte: number;
+  anticipoAplicado: number;
+  pagadoCaja: number;
+  medioNombre: string | null;
+  usuarioRegistro: string | null;
+}
+
 export interface ReporteVenta {
   id: number;
   numeroFactura: string;
