@@ -112,6 +112,7 @@ export class GestionComprasComponent implements OnInit {
   readonly costCenterId = signal<number | null>(null);
   readonly receiptPrefix = signal('');
   readonly receiptNumber = signal('');
+  private readonly consecutivoComprobanteInicial = signal<number | null>(null);
 
   readonly subtotalEdit = computed(() =>
     this.itemsEdit().reduce((sum, item) => sum + this.itemTotal(item), 0)
@@ -189,6 +190,7 @@ export class GestionComprasComponent implements OnInit {
       next: ({ detalle, config }) => {
         this.compraSeleccionada.set(detalle);
         this.syncEditState(detalle);
+        this.consecutivoComprobanteInicial.set(config?.consecutivoComprobanteInicial ?? null);
         this.sugerirComprobanteProveedor(detalle.numeroFactura);
         if (!config?.activo) {
           this.centrosCosto.set([]);
@@ -812,6 +814,12 @@ export class GestionComprasComponent implements OnInit {
 
   private sugerirComprobanteProveedor(numeroFactura: string | null | undefined): void {
     this.receiptPrefix.set('DEM');
+    const secuencia = Number((numeroFactura ?? '').replace(/\D+/g, ''));
+    const inicial = this.consecutivoComprobanteInicial();
+    if (inicial != null && inicial > 1 && Number.isFinite(secuencia) && secuencia > 0) {
+      this.onReceiptNumber(String(inicial + secuencia - 1));
+      return;
+    }
     this.onReceiptNumber(numeroFactura ?? '');
   }
 

@@ -44,6 +44,7 @@ export class SiigoConfigComponent implements OnInit {
     documentTypeId: [null as number | null],
     paymentTypeId: [null as number | null],
     documentTypeDsId: [null as number | null],
+    consecutivoComprobanteInicial: [null as number | null],
     paymentTypeDsId: [null as number | null],
     costCenterDsId: [null as number | null],
     costCenterFvId: [null as number | null],
@@ -79,6 +80,7 @@ export class SiigoConfigComponent implements OnInit {
           documentTypeId: data.documentTypeId ?? null,
           paymentTypeId: data.paymentTypeId ?? null,
           documentTypeDsId: data.documentTypeDsId ?? null,
+          consecutivoComprobanteInicial: data.consecutivoComprobanteInicial ?? null,
           paymentTypeDsId: data.paymentTypeDsId ?? null,
           costCenterDsId: data.costCenterDsId ?? null,
           costCenterFvId: data.costCenterFvId ?? null,
@@ -135,6 +137,7 @@ export class SiigoConfigComponent implements OnInit {
         documentTypeId: raw.documentTypeId,
         paymentTypeId: raw.paymentTypeId,
         documentTypeDsId: raw.documentTypeDsId,
+        consecutivoComprobanteInicial: this.consecutivoInicial(raw.consecutivoComprobanteInicial),
         paymentTypeDsId: raw.paymentTypeDsId,
         costCenterDsId: raw.costCenterDsId,
         costCenterFvId: raw.costCenterFvId,
@@ -200,6 +203,14 @@ export class SiigoConfigComponent implements OnInit {
   bodegaConfiguradaNoVigente(): boolean {
     const id = this.form.controls.warehouseDsId.value;
     return id != null && !this.bodegas().some((item) => item.id === id);
+  }
+
+  private consecutivoInicial(value: number | null): number | null {
+    if (value == null || !Number.isFinite(Number(value))) {
+      return null;
+    }
+    const consecutivo = Math.trunc(Number(value));
+    return consecutivo > 0 ? consecutivo : null;
   }
 
   private cargarCatalogos(): void {

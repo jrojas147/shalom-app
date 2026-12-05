@@ -102,6 +102,20 @@
               Todos los ítems del documento soporte se envían a Siigo con esta bodega. Es obligatoria para confirmar compras.
             </small>
           </div>
+
+          <label class="siigo-field">
+            <span>Consecutivo inicial del comprobante del proveedor</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              formControlName="consecutivoComprobanteInicial"
+              placeholder="Ej. 1500"
+            />
+            <small class="siigo-hint">
+              La primera compra usa este número. Cada compra siguiente suma 1. Si lo deja vacío, la secuencia sigue desde 1.
+            </small>
+          </label>
         </section>
 
         <section class="siigo-section">

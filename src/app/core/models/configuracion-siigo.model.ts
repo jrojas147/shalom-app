@@ -8,6 +8,7 @@ export interface ConfiguracionSiigo {
   documentTypeFv2Id?: number | null;
   paymentTypeId?: number | null;
   documentTypeDsId?: number | null;
+  consecutivoComprobanteInicial?: number | null;
   paymentTypeDsId?: number | null;
   costCenterDsId?: number | null;
   costCenterFvId?: number | null;
@@ -29,6 +30,7 @@ export interface ConfiguracionSiigoRequest {
   documentTypeFv2Id?: number | null;
   paymentTypeId?: number | null;
   documentTypeDsId?: number | null;
+  consecutivoComprobanteInicial?: number | null;
   paymentTypeDsId?: number | null;
   costCenterDsId?: number | null;
   costCenterFvId?: number | null;
