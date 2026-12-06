@@ -7,6 +7,9 @@ import { TipoProveedor } from '../../core/models/proveedor.model';
 import { CAJA_CONCEPTO_LABEL } from '../../core/models/caja.model';
 import {
   ESTADOS_COMPRA_REPORTE,
+  ReporteAnticipo,
+  ReporteAnticipoEstado,
+  ReporteAnticipoTipo,
   ReporteCaja,
   ReporteCajaConcepto,
   ReporteCajaMovimientoTipo,
@@ -41,6 +44,7 @@ type SubreporteId =
   | 'cajas'
   | 'movimientos'
   | 'gastos'
+  | 'anticipos'
   | 'movimientos-productos'
   | 'stock-bodega';
 
@@ -116,7 +120,7 @@ const GRUPOS: GrupoInfo[] = [
   {
     id: 'caja',
     titulo: 'Caja',
-    descripcion: 'Cierres, movimientos y gastos',
+    descripcion: 'Cierres, movimientos, gastos y anticipos',
     subreportes: [
       {
         id: 'cajas',
@@ -132,6 +136,11 @@ const GRUPOS: GrupoInfo[] = [
         id: 'gastos',
         titulo: 'Gastos',
         descripcion: 'Gastos registrados por fechas',
+      },
+      {
+        id: 'anticipos',
+        titulo: 'Anticipos',
+        descripcion: 'Anticipos de caja. Al inicio solo los que aún tienen saldo.',
       },
     ],
   },
@@ -191,6 +200,7 @@ export class ReportesComponent implements OnInit {
   readonly estadoCompra = signal<ReporteCompraEstado | null>('CONFIRMADA');
   readonly tipoProveedor = signal<TipoProveedor | null>(null);
   readonly incluirInactivos = signal(false);
+  readonly incluirAplicados = signal(false);
 
   readonly compras = signal<ReporteCompra[] | null>(null);
   readonly retribuciones = signal<ReportePagoRetribucion[] | null>(null);
@@ -202,6 +212,7 @@ export class ReportesComponent implements OnInit {
   readonly cajas = signal<ReporteCaja[] | null>(null);
   readonly movimientos = signal<ReporteMovimientoCaja[] | null>(null);
   readonly gastos = signal<ReporteGasto[] | null>(null);
+  readonly anticipos = signal<ReporteAnticipo[] | null>(null);
   readonly movimientosProductos = signal<ReporteMovimientoProducto[] | null>(null);
   readonly stockBodega = signal<ReporteStockBodega[] | null>(null);
 
@@ -262,6 +273,17 @@ export class ReportesComponent implements OnInit {
   readonly totalGastos = computed(() =>
     (this.gastos() ?? []).reduce((acc, gasto) => acc + Number(gasto.monto || 0), 0)
   );
+
+  readonly totalesAnticipos = computed(() => {
+    const filas = this.anticipos() ?? [];
+    return filas.reduce(
+      (acc, fila) => ({
+        monto: acc.monto + Number(fila.monto || 0),
+        saldo: acc.saldo + Number(fila.saldoPendiente || 0),
+      }),
+      { monto: 0, saldo: 0 }
+    );
+  });
 
   readonly totalesMovimientosProductos = computed(() => {
     const items = this.movimientosProductos() ?? [];
@@ -325,6 +347,12 @@ export class ReportesComponent implements OnInit {
 
   onTipoProveedorChange(value: string): void {
     this.tipoProveedor.set((value || null) as TipoProveedor | null);
+    this.cargar();
+  }
+
+  onIncluirAplicadosChange(value: boolean): void {
+    this.incluirAplicados.set(value);
+    this.anticipos.set(null);
     this.cargar();
   }
 
@@ -398,6 +426,13 @@ export class ReportesComponent implements OnInit {
       case 'gastos':
         this.suscribir(cargaId, this.reportesService.getGastos(rango!), (data) => this.gastos.set(data));
         break;
+      case 'anticipos':
+        this.suscribir(
+          cargaId,
+          this.reportesService.getAnticipos(rango!, this.incluirAplicados()),
+          (data) => this.anticipos.set(data)
+        );
+        break;
       case 'movimientos-productos':
         this.suscribir(cargaId, this.reportesService.getMovimientosProductos(rango!), (data) =>
           this.movimientosProductos.set(data)
@@ -463,6 +498,10 @@ export class ReportesComponent implements OnInit {
         descarga$ = this.reportesService.exportarGastos(rango!);
         nombre = `reporte-gastos_${rango!.desde}_${rango!.hasta}.xlsx`;
         break;
+      case 'anticipos':
+        descarga$ = this.reportesService.exportarAnticipos(rango!, this.incluirAplicados());
+        nombre = `reporte-anticipos_${rango!.desde}_${rango!.hasta}.xlsx`;
+        break;
       case 'movimientos-productos':
         descarga$ = this.reportesService.exportarMovimientosProductos(rango!);
         nombre = `reporte-movimientos-productos_${rango!.desde}_${rango!.hasta}.xlsx`;
@@ -500,6 +539,7 @@ export class ReportesComponent implements OnInit {
       paso === 'cajas' ||
       paso === 'movimientos' ||
       paso === 'gastos' ||
+      paso === 'anticipos' ||
       paso === 'movimientos-productos'
     );
   }
@@ -544,6 +584,14 @@ export class ReportesComponent implements OnInit {
     return tipoAbonoNombre?.trim() ? `${label} · ${tipoAbonoNombre}` : label;
   }
 
+  tipoAnticipoLabel(tipo: ReporteAnticipoTipo): string {
+    return tipo === 'CLIENTE' ? 'Cliente' : 'Proveedor';
+  }
+
+  estadoAnticipoLabel(estado: ReporteAnticipoEstado): string {
+    return estado === 'APLICADO' ? 'Aplicado' : 'Pendiente';
+  }
+
   referenciaMovimientoLabel(tipo: string | null | undefined, id: number | null | undefined): string {
     if (!tipo && (id == null || id === undefined)) {
       return '—';
@@ -565,6 +613,7 @@ export class ReportesComponent implements OnInit {
     this.cajas.set(null);
     this.movimientos.set(null);
     this.gastos.set(null);
+    this.anticipos.set(null);
     this.movimientosProductos.set(null);
     this.cargar();
   }
@@ -591,6 +640,8 @@ export class ReportesComponent implements OnInit {
         return this.movimientos();
       case 'gastos':
         return this.gastos();
+      case 'anticipos':
+        return this.anticipos();
       case 'movimientos-productos':
         return this.movimientosProductos();
       case 'stock-bodega':

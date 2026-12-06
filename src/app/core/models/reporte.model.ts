@@ -188,6 +188,25 @@ export interface ReporteMovimientoCaja {
   observacion: string | null;
 }
 
+export type ReporteAnticipoTipo = 'PROVEEDOR' | 'CLIENTE';
+export type ReporteAnticipoEstado = 'PENDIENTE' | 'APLICADO';
+
+export interface ReporteAnticipo {
+  id: number;
+  tipo: ReporteAnticipoTipo;
+  cajaId: number;
+  createdAt: string;
+  terceroNombre: string | null;
+  terceroDocumento: string | null;
+  medioCajaNombre: string | null;
+  monto: number;
+  montoAplicado: number;
+  saldoPendiente: number;
+  estado: ReporteAnticipoEstado;
+  usuarioRegistro: string | null;
+  observacion: string | null;
+}
+
 export interface ReporteGasto {
   id: number;
   cajaId: number;

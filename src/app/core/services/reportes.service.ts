@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { API_CORE_URL } from '../config/api.config';
 import { TipoProveedor } from '../models/proveedor.model';
 import {
+  ReporteAnticipo,
   ReporteCaja,
   ReporteCliente,
   ReporteCompra,
@@ -155,6 +156,19 @@ export class ReportesService {
     });
   }
 
+  getAnticipos(rango: ReporteRangoFechas, incluirAplicados: boolean): Observable<ReporteAnticipo[]> {
+    return this.http.get<ReporteAnticipo[]>(`${this.baseUrl}/anticipos`, {
+      params: this.anticiposParams(rango, incluirAplicados),
+    });
+  }
+
+  exportarAnticipos(rango: ReporteRangoFechas, incluirAplicados: boolean): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/anticipos/excel`, {
+      params: this.anticiposParams(rango, incluirAplicados),
+      responseType: 'blob',
+    });
+  }
+
   getMovimientosProductos(rango: ReporteRangoFechas): Observable<ReporteMovimientoProducto[]> {
     return this.http.get<ReporteMovimientoProducto[]>(`${this.baseUrl}/inventario/movimientos-productos`, {
       params: this.rangoParams(rango),
@@ -176,6 +190,10 @@ export class ReportesService {
     return this.http.get(`${this.baseUrl}/inventario/stock-bodega/excel`, {
       responseType: 'blob',
     });
+  }
+
+  private anticiposParams(rango: ReporteRangoFechas, incluirAplicados: boolean): HttpParams {
+    return this.rangoParams(rango).set('incluirAplicados', incluirAplicados);
   }
 
   private rangoParams(rango: ReporteRangoFechas): HttpParams {

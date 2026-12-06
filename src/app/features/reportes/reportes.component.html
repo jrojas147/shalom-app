@@ -91,6 +91,17 @@
           </label>
         }
 
+        @if (subreporte() === 'anticipos') {
+          <label class="reportes__checkbox">
+            <input
+              type="checkbox"
+              [checked]="incluirAplicados()"
+              (change)="onIncluirAplicadosChange($any($event.target).checked)"
+            />
+            Incluir anticipos ya aplicados
+          </label>
+        }
+
         @if (subreporte() === 'clientes' || subreporte() === 'proveedores' || subreporte() === 'hijos-recicladores' || subreporte() === 'sucursales') {
           <label class="reportes__checkbox">
             <input
@@ -193,6 +204,16 @@
         <article class="reportes-stat">
           <span class="reportes-stat__label">Total gastos</span>
           <strong class="reportes-stat__value">{{ formatCurrency(totalGastos()) }}</strong>
+        </article>
+      }
+      @if (subreporte() === 'anticipos') {
+        <article class="reportes-stat">
+          <span class="reportes-stat__label">Monto</span>
+          <strong class="reportes-stat__value">{{ formatCurrency(totalesAnticipos().monto) }}</strong>
+        </article>
+        <article class="reportes-stat">
+          <span class="reportes-stat__label">Saldo pendiente</span>
+          <strong class="reportes-stat__value">{{ formatCurrency(totalesAnticipos().saldo) }}</strong>
         </article>
       }
       @if (subreporte() === 'movimientos-productos') {
@@ -691,6 +712,63 @@
                 } @empty {
                   <tr>
                     <td colspan="8" class="cell-empty">No hay gastos en el rango seleccionado.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          @case ('anticipos') {
+            <table class="rp-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Tipo</th>
+                  <th>Tercero</th>
+                  <th>Caja</th>
+                  <th>Medio</th>
+                  <th class="cell-num">Monto</th>
+                  <th class="cell-num">Aplicado</th>
+                  <th class="cell-num">Saldo</th>
+                  <th>Estado</th>
+                  <th>Usuario</th>
+                  <th>Observación</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (anticipo of anticipos() ?? []; track anticipo.tipo + '-' + anticipo.id) {
+                  <tr>
+                    <td class="cell-secondary">{{ anticipo.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ tipoAnticipoLabel(anticipo.tipo) }}</td>
+                    <td>
+                      <span class="cell-primary">{{ texto(anticipo.terceroNombre) }}</span>
+                      <span class="cell-sub">{{ texto(anticipo.terceroDocumento) }}</span>
+                    </td>
+                    <td class="cell-mono">{{ anticipo.cajaId }}</td>
+                    <td class="cell-secondary">{{ texto(anticipo.medioCajaNombre) }}</td>
+                    <td class="cell-num">{{ formatCurrency(anticipo.monto) }}</td>
+                    <td class="cell-num">{{ formatCurrency(anticipo.montoAplicado) }}</td>
+                    <td class="cell-num cell-primary">{{ formatCurrency(anticipo.saldoPendiente) }}</td>
+                    <td>
+                      <span
+                        class="rp-badge"
+                        [class.rp-badge--warning]="anticipo.estado === 'PENDIENTE'"
+                        [class.rp-badge--success]="anticipo.estado === 'APLICADO'"
+                      >
+                        {{ estadoAnticipoLabel(anticipo.estado) }}
+                      </span>
+                    </td>
+                    <td class="cell-secondary">{{ texto(anticipo.usuarioRegistro) }}</td>
+                    <td class="cell-secondary">{{ texto(anticipo.observacion) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="11" class="cell-empty">
+                      {{
+                        incluirAplicados()
+                          ? 'No hay anticipos en el rango seleccionado.'
+                          : 'No hay anticipos pendientes en el rango seleccionado.'
+                      }}
+                    </td>
                   </tr>
                 }
               </tbody>

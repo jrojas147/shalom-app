@@ -531,7 +531,6 @@ export class RetribucionComponent implements OnInit {
           pesoKg: Number(linea.pesoKg) || 0,
           precioKg: unidades ? subtotal / unidades : Number(linea.precioUnitario) || 0,
           total: subtotal,
-          empaque: this.empaqueLabel(linea.empaque),
           unidades,
         };
       }),

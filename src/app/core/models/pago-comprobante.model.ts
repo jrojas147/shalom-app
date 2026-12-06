@@ -3,7 +3,6 @@ export interface PagoComprobanteItem {
   pesoKg: number;
   precioKg: number;
   total: number;
-  empaque: string;
   unidades?: number;
 }
 
