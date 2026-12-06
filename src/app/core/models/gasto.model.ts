@@ -1,3 +1,9 @@
+export interface GastoPago {
+  medioCajaId: number;
+  medioCajaNombre: string;
+  monto: number;
+}
+
 export interface Gasto {
   id: number;
   cajaId: number;
@@ -5,6 +11,7 @@ export interface Gasto {
   tipoGastoNombre: string;
   medioCajaId: number;
   medioCajaNombre: string;
+  pagos?: GastoPago[] | null;
   monto: number;
   observacion?: string | null;
   terceroIdentificacion?: string | null;
@@ -16,11 +23,17 @@ export interface Gasto {
   createdAt: string;
 }
 
-export interface RegistrarGastoRequest {
-  tipoGastoId: number;
+export interface RegistrarGastoPagoRequest {
   medioCajaId: number;
   monto: number;
+}
+
+export interface RegistrarGastoRequest {
+  tipoGastoId: number;
+  medioCajaId?: number | null;
+  monto: number;
   observacion?: string;
+  pagos?: RegistrarGastoPagoRequest[];
   terceroIdentificacion?: string;
   terceroNombre?: string;
   terceroSucursal?: number;
