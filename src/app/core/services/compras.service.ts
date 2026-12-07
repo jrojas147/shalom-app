@@ -49,6 +49,16 @@ export class ComprasService {
     return this.http.get<Compra>(`${this.baseUrl}/${id}`);
   }
 
+  listarHistorial(
+    proveedorTipo: CompraProveedorSeleccion['tipo'],
+    proveedorId: number
+  ): Observable<Compra[]> {
+    const params = new HttpParams()
+      .set('proveedorTipo', proveedorTipo)
+      .set('proveedorId', proveedorId);
+    return this.http.get<Compra[]>(`${this.baseUrl}/historial`, { params });
+  }
+
   registrarPreCompra(payload: RegistrarPreCompraPayload): Observable<RegistrarCompraResponse> {
     return this.http.post<RegistrarCompraResponse>(
       `${this.baseUrl}/pre-compra`,
@@ -81,6 +91,9 @@ export class ComprasService {
       medioCajaId: payload.medioCajaId ?? null,
       fechaElaboracion: payload.fechaElaboracion ?? null,
       paymentTypeId: payload.paymentTypeId ?? null,
+      bonoAmbiental: payload.bonoAmbiental ?? 0,
+      bonoTransporte: payload.bonoTransporte ?? 0,
+      anticipoAplicar: payload.anticipoAplicar ?? null,
     });
   }
 

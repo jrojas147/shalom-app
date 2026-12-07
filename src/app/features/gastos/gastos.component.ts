@@ -1,13 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { catchError, of } from 'rxjs';
 import { CajaSaldo } from '../../core/models/caja.model';
-import { SiigoProveedor } from '../../core/models/configuracion-siigo.model';
 import { Gasto } from '../../core/models/gasto.model';
 import { TipoGasto } from '../../core/models/tipo-gasto.model';
 import { CajaService } from '../../core/services/caja.service';
-import { ConfiguracionSiigoService } from '../../core/services/configuracion-siigo.service';
 import { GastosService } from '../../core/services/gastos.service';
 import { TiposGastoService } from '../../core/services/tipos-gasto.service';
 import {
@@ -16,11 +13,18 @@ import {
   resolveCurrencyCoCursor,
 } from '../../core/utils/currency.util';
 import { RpConfirmDialogService } from '../../shared/components/rp-confirm-dialog/rp-confirm-dialog.service';
+import { RpModalComponent } from '../../shared/components/rp-modal/rp-modal.component';
+
+interface LineaPagoGasto {
+  medioCajaId: number;
+  monto: number;
+  display: string;
+}
 
 @Component({
   selector: 'app-gastos',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, RpModalComponent],
   templateUrl: './gastos.component.html',
   styleUrl: './gastos.component.scss',
 })
@@ -29,7 +33,6 @@ export class GastosComponent implements OnInit {
   private readonly gastosService = inject(GastosService);
   private readonly tiposGastoService = inject(TiposGastoService);
   private readonly cajaService = inject(CajaService);
-  private readonly configuracionSiigoService = inject(ConfiguracionSiigoService);
   private readonly confirmDialog = inject(RpConfirmDialogService);
 
   readonly tiposGasto = signal<TipoGasto[]>([]);
@@ -39,16 +42,17 @@ export class GastosComponent implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+  readonly modalError = signal<string | null>(null);
   readonly mensaje = signal<string | null>(null);
   readonly busqueda = signal('');
-  readonly proveedoresSiigo = signal<SiigoProveedor[]>([]);
-  readonly loadingProveedores = signal(false);
   readonly montoDisplay = signal(formatCurrencyCo(0));
+  readonly modalAbierto = signal(false);
+  readonly variosMedios = signal(false);
+  readonly lineasPago = signal<LineaPagoGasto[]>([]);
 
   readonly form = this.fb.nonNullable.group({
     tipoGastoId: [null as number | null, Validators.required],
     medioCajaId: [null as number | null, Validators.required],
-    terceroKey: ['', Validators.required],
     monto: [0, [Validators.required, Validators.min(1)]],
     observacion: ['', Validators.maxLength(500)],
   });
@@ -64,6 +68,7 @@ export class GastosComponent implements OnInit {
       const haystack = [
         gasto.tipoGastoNombre,
         gasto.medioCajaNombre,
+        ...(gasto.pagos ?? []).map((pago) => pago.medioCajaNombre),
         gasto.observacion,
         gasto.usuarioRegistroNombre,
       ]
@@ -77,6 +82,18 @@ export class GastosComponent implements OnInit {
   readonly medioSeleccionado = computed(() => {
     const id = this.formValue().medioCajaId;
     return this.saldosCaja().find((saldo) => saldo.medioCajaId === id) ?? null;
+  });
+
+  readonly totalAsignado = computed(() =>
+    this.lineasPago().reduce((suma, linea) => suma + linea.monto, 0)
+  );
+
+  readonly repartoListo = computed(() => {
+    if (!this.variosMedios()) {
+      return true;
+    }
+    const positivas = this.lineasPago().filter((linea) => linea.monto > 0);
+    return positivas.length >= 2 && this.totalAsignado() === this.formValue().monto;
   });
 
   ngOnInit(): void {
@@ -102,41 +119,54 @@ export class GastosComponent implements OnInit {
         this.error.set(err.error?.message ?? 'No se pudieron cargar los tipos de gasto.'),
     });
 
-    this.loadingProveedores.set(true);
-    this.configuracionSiigoService.get().pipe(catchError(() => of(null))).subscribe({
-      next: (config) => {
-        if (!config?.activo) {
-          this.proveedoresSiigo.set([]);
-          this.loadingProveedores.set(false);
-          return;
-        }
-        this.cargarProveedoresSiigo();
-      },
-      error: () => {
-        this.proveedoresSiigo.set([]);
-        this.loadingProveedores.set(false);
-      },
-    });
     this.cargarCajaYGastos();
   }
 
-  private cargarProveedoresSiigo(): void {
-    this.configuracionSiigoService.proveedores().subscribe({
-      next: (data) => {
-        const lista = data ?? [];
-        this.proveedoresSiigo.set(lista);
-        this.loadingProveedores.set(false);
-        const actual = this.form.controls.terceroKey.value;
-        if (actual && !lista.some((item) => this.proveedorKey(item) === actual)) {
-          this.form.controls.terceroKey.setValue('');
-        }
-      },
-      error: (err) => {
-        this.proveedoresSiigo.set([]);
-        this.loadingProveedores.set(false);
-        this.error.set(this.extractErrorMessage(err, 'No se pudieron cargar los proveedores de Siigo.'));
-      },
-    });
+  abrirModal(): void {
+    if (!this.cajaAbierta()) {
+      this.error.set('Debe abrir la caja antes de registrar un gasto.');
+      return;
+    }
+    this.modalError.set(null);
+    this.mensaje.set(null);
+    this.variosMedios.set(false);
+    this.lineasPago.set([]);
+    this.form.controls.medioCajaId.setValidators(Validators.required);
+    this.seleccionarMedioPorDefecto(this.saldosCaja());
+    this.form.controls.medioCajaId.updateValueAndValidity({ emitEvent: false });
+    this.form.patchValue({ monto: 0, observacion: '' });
+    this.montoDisplay.set(formatCurrencyCo(0));
+    this.formValue.set(this.form.getRawValue());
+    this.modalAbierto.set(true);
+  }
+
+  cerrarModal(): void {
+    if (this.saving()) {
+      return;
+    }
+    this.modalAbierto.set(false);
+    this.modalError.set(null);
+  }
+
+  onVariosMediosChange(checked: boolean): void {
+    this.variosMedios.set(checked);
+    const control = this.form.controls.medioCajaId;
+    if (checked) {
+      control.clearValidators();
+      control.setValue(null);
+      this.lineasPago.set(
+        this.saldosCaja().map((saldo) => ({
+          medioCajaId: saldo.medioCajaId,
+          monto: 0,
+          display: formatCurrencyCo(0),
+        }))
+      );
+    } else {
+      control.setValidators(Validators.required);
+      this.seleccionarMedioPorDefecto(this.saldosCaja());
+      this.lineasPago.set([]);
+    }
+    control.updateValueAndValidity();
   }
 
   private cargarCajaYGastos(): void {
@@ -147,18 +177,26 @@ export class GastosComponent implements OnInit {
           const saldos = caja.saldos ?? [];
           this.saldosCaja.set(saldos);
           this.form.controls.medioCajaId.enable({ emitEvent: false });
-          const actual = this.form.controls.medioCajaId.value;
-          if (!actual || !saldos.some((saldo) => saldo.medioCajaId === actual)) {
-            const efectivo = saldos.find((saldo) => saldo.medioTipo === 'EFECTIVO');
-            this.form.controls.medioCajaId.setValue(
-              efectivo?.medioCajaId ?? saldos[0]?.medioCajaId ?? null
-            );
+          if (this.variosMedios()) {
+            if (saldos.length < 2) {
+              this.onVariosMediosChange(false);
+            } else {
+              this.sincronizarLineas(saldos);
+            }
+          } else {
+            const actual = this.form.controls.medioCajaId.value;
+            if (!actual || !saldos.some((saldo) => saldo.medioCajaId === actual)) {
+              this.seleccionarMedioPorDefecto(saldos);
+            }
           }
         } else {
           this.cajaAbierta.set(false);
           this.saldosCaja.set([]);
           this.form.controls.medioCajaId.setValue(null);
           this.form.controls.medioCajaId.disable({ emitEvent: false });
+          if (this.modalAbierto()) {
+            this.modalAbierto.set(false);
+          }
         }
       },
       error: () => {
@@ -185,20 +223,25 @@ export class GastosComponent implements OnInit {
 
   onMontoInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const selectionStart = input.selectionStart ?? input.value.length;
-    const digitsBefore = input.value.slice(0, selectionStart).replace(/\D/g, '').length;
-    const parsed = parseCurrencyCo(input.value) ?? 0;
-    const formatted = formatCurrencyCo(parsed);
+    const parsed = this.aplicarMoneda(input);
     this.form.controls.monto.setValue(parsed);
-    this.montoDisplay.set(formatted);
-    input.value = formatted;
-    const cursor = resolveCurrencyCoCursor(formatted, digitsBefore);
-    requestAnimationFrame(() => input.setSelectionRange(cursor, cursor));
+    this.montoDisplay.set(formatCurrencyCo(parsed));
+  }
+
+  onLineaMontoInput(medioCajaId: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const parsed = this.aplicarMoneda(input);
+    const formatted = formatCurrencyCo(parsed);
+    this.lineasPago.update((lineas) =>
+      lineas.map((linea) =>
+        linea.medioCajaId === medioCajaId ? { ...linea, monto: parsed, display: formatted } : linea
+      )
+    );
   }
 
   registrar(): void {
     if (!this.cajaAbierta()) {
-      this.error.set('Debe abrir la caja antes de registrar un gasto.');
+      this.modalError.set('Debe abrir la caja antes de registrar un gasto.');
       return;
     }
     if (this.form.invalid) {
@@ -207,28 +250,50 @@ export class GastosComponent implements OnInit {
     }
 
     const raw = this.form.getRawValue();
-    const medio = this.saldosCaja().find((saldo) => saldo.medioCajaId === raw.medioCajaId);
-    if (medio && Number(medio.saldoActual ?? 0) < raw.monto) {
-      this.error.set(
-        `Saldo insuficiente en ${medio.medioNombre}. Disponible: ${this.formatCurrency(medio.saldoActual)}.`
-      );
-      return;
+    const varios = this.variosMedios();
+    const positivas = this.lineasPago().filter((linea) => linea.monto > 0);
+
+    if (varios) {
+      if (positivas.length < 2) {
+        this.modalError.set('Asigne monto en al menos dos medios, o desactive el pago múltiple.');
+        return;
+      }
+      if (this.totalAsignado() !== raw.monto) {
+        this.modalError.set(
+          `La suma de los medios (${this.formatCurrency(this.totalAsignado())}) debe ser igual al monto (${this.formatCurrency(raw.monto)}).`
+        );
+        return;
+      }
+      for (const linea of positivas) {
+        const medio = this.saldosCaja().find((saldo) => saldo.medioCajaId === linea.medioCajaId);
+        if (medio && Number(medio.saldoActual ?? 0) < linea.monto) {
+          this.modalError.set(
+            `Saldo insuficiente en ${medio.medioNombre}. Disponible: ${this.formatCurrency(medio.saldoActual)}.`
+          );
+          return;
+        }
+      }
+    } else {
+      const medio = this.saldosCaja().find((saldo) => saldo.medioCajaId === raw.medioCajaId);
+      if (medio && Number(medio.saldoActual ?? 0) < raw.monto) {
+        this.modalError.set(
+          `Saldo insuficiente en ${medio.medioNombre}. Disponible: ${this.formatCurrency(medio.saldoActual)}.`
+        );
+        return;
+      }
     }
 
-    const proveedor = this.proveedoresSiigo().find(
-      (item) => this.proveedorKey(item) === raw.terceroKey
-    );
-    if (!proveedor) {
-      this.error.set('Seleccione un proveedor de Siigo.');
-      return;
-    }
-
-    this.error.set(null);
+    this.modalError.set(null);
     const tipo = this.tiposGasto().find((item) => item.id === raw.tipoGastoId);
+    const detalleMedio = varios
+      ? `${positivas.length} medios`
+      : (this.saldosCaja().find((saldo) => saldo.medioCajaId === raw.medioCajaId)?.medioNombre ??
+        'caja');
+
     this.confirmDialog
       .confirm({
         title: 'Registrar gasto',
-        message: `¿Registrar ${this.formatCurrency(raw.monto)} en ${tipo?.nombre ?? 'gasto'} desde ${medio?.medioNombre ?? 'caja'} a nombre de ${proveedor.nombre}?`,
+        message: `¿Registrar ${this.formatCurrency(raw.monto)} en ${tipo?.nombre ?? 'gasto'} desde ${detalleMedio}?`,
         confirmLabel: 'Registrar',
         cancelLabel: 'Cancelar',
       })
@@ -236,46 +301,79 @@ export class GastosComponent implements OnInit {
         if (!confirmed) return;
 
         this.saving.set(true);
-        this.error.set(null);
+        this.modalError.set(null);
         this.mensaje.set(null);
 
         this.gastosService
           .registrar({
             tipoGastoId: raw.tipoGastoId!,
-            medioCajaId: raw.medioCajaId!,
+            medioCajaId: varios ? positivas[0].medioCajaId : raw.medioCajaId!,
             monto: raw.monto,
             observacion: raw.observacion.trim() || undefined,
-            terceroIdentificacion: proveedor.identificacion,
-            terceroNombre: proveedor.nombre,
-            terceroSucursal: proveedor.sucursal ?? 0,
+            pagos: varios
+              ? positivas.map((linea) => ({
+                  medioCajaId: linea.medioCajaId,
+                  monto: linea.monto,
+                }))
+              : undefined,
           })
           .subscribe({
             next: (gasto) => {
               this.saving.set(false);
+              this.modalAbierto.set(false);
               this.mensaje.set(gasto.mensaje || 'Gasto registrado y descontado de caja.');
-              this.form.patchValue({ monto: 0, observacion: '', terceroKey: '' });
+              this.form.patchValue({ monto: 0, observacion: '' });
               this.montoDisplay.set(formatCurrencyCo(0));
+              this.variosMedios.set(false);
+              this.lineasPago.set([]);
               this.loadAll();
             },
             error: (err) => {
               this.saving.set(false);
-              this.error.set(this.extractErrorMessage(err, 'No se pudo registrar el gasto.'));
+              this.modalError.set(this.extractErrorMessage(err, 'No se pudo registrar el gasto.'));
             },
           });
       });
   }
 
-  proveedorKey(item: SiigoProveedor): string {
-    return `${item.identificacion}|${item.sucursal ?? 0}`;
-  }
-
-  etiquetaProveedor(item: SiigoProveedor): string {
-    const sucursal = item.sucursal > 0 ? ` — sucursal ${item.sucursal}` : '';
-    return `${item.nombre} — ${item.identificacion}${sucursal}`;
-  }
-
   formatCurrency(value: number | null | undefined): string {
     return formatCurrencyCo(value ?? 0);
+  }
+
+  saldoDe(medioCajaId: number): CajaSaldo | null {
+    return this.saldosCaja().find((saldo) => saldo.medioCajaId === medioCajaId) ?? null;
+  }
+
+  private seleccionarMedioPorDefecto(saldos: CajaSaldo[]): void {
+    const efectivo = saldos.find((saldo) => saldo.medioTipo === 'EFECTIVO');
+    this.form.controls.medioCajaId.setValue(efectivo?.medioCajaId ?? saldos[0]?.medioCajaId ?? null);
+  }
+
+  private sincronizarLineas(saldos: CajaSaldo[]): void {
+    const actuales = new Map(this.lineasPago().map((linea) => [linea.medioCajaId, linea]));
+    this.lineasPago.set(
+      saldos.map((saldo) => {
+        const previa = actuales.get(saldo.medioCajaId);
+        return (
+          previa ?? {
+            medioCajaId: saldo.medioCajaId,
+            monto: 0,
+            display: formatCurrencyCo(0),
+          }
+        );
+      })
+    );
+  }
+
+  private aplicarMoneda(input: HTMLInputElement): number {
+    const selectionStart = input.selectionStart ?? input.value.length;
+    const digitsBefore = input.value.slice(0, selectionStart).replace(/\D/g, '').length;
+    const parsed = parseCurrencyCo(input.value) ?? 0;
+    const formatted = formatCurrencyCo(parsed);
+    input.value = formatted;
+    const cursor = resolveCurrencyCoCursor(formatted, digitsBefore);
+    requestAnimationFrame(() => input.setSelectionRange(cursor, cursor));
+    return parsed;
   }
 
   private extractErrorMessage(

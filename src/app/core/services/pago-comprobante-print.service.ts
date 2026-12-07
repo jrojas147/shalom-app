@@ -120,7 +120,6 @@ export class PagoComprobantePrintService {
       <thead>
         <tr>
           <th>Producto</th>
-          <th>Empaque</th>
           <th class="num">Kg</th>
           <th class="num">Total</th>
         </tr>
@@ -139,7 +138,6 @@ export class PagoComprobantePrintService {
                 : ''
             }</div>
           </td>
-          <td class="item-empaque">${this.escapeHtml(item.empaque)}</td>
           <td class="num">${this.formatPeso(item.pesoKg)}</td>
           <td class="num">${this.formatMoney(item.total)}</td>
         </tr>`
@@ -192,7 +190,7 @@ export class PagoComprobantePrintService {
     }
     if (anticipo > 0) {
       filas.push(
-        `<div class="ticket__row"><span>(-) Anticipos</span><strong>${this.formatMoney(anticipo)}</strong></div>`
+        `<div class="ticket__row"><span>(-) Anticipos Material</span><strong>${this.formatMoney(anticipo)}</strong></div>`
       );
     }
     return filas.join('');
@@ -222,11 +220,11 @@ export class PagoComprobantePrintService {
       .ticket__table th, .ticket__table td { vertical-align: top; padding: 2px 0; }
       .ticket__table th { text-align: left; font-size: 9px; border-bottom: 1px solid #000; padding-bottom: 3px; }
       .ticket__table th.num, .ticket__table td.num { text-align: right; white-space: nowrap; }
-      .ticket__table th:nth-child(1), .ticket__table td:nth-child(1) { width: 34%; }
-      .ticket__table th:nth-child(2), .ticket__table td:nth-child(2) { width: 28%; }
+      .ticket__table th:nth-child(1), .ticket__table td:nth-child(1) { width: 50%; }
+      .ticket__table th:nth-child(2), .ticket__table td:nth-child(2) { width: 22%; }
+      .ticket__table th:nth-child(3), .ticket__table td:nth-child(3) { width: 28%; }
       .item-name { word-break: break-word; font-weight: 700; }
       .item-precio { font-size: 9px; color: #000; margin-top: 2px; }
-      .item-empaque { word-break: break-word; font-size: 10px; font-weight: 700; color: #000; }
       .ticket__footer { margin-top: 4px; font-weight: 700; }
     `;
   }

@@ -2,7 +2,15 @@
   <header class="rp-page-header">
     <div>
       <h1>Gastos</h1>
-      <p>Registre gastos operativos y descuéntelos del medio de caja correspondiente.</p>
+      <p>Registre gastos operativos y descuéntelos de uno o varios medios de caja.</p>
+      <button
+        type="button"
+        class="rp-btn rp-btn--primary gastos__registrar"
+        [disabled]="!cajaAbierta()"
+        (click)="abrirModal()"
+      >
+        Registrar gasto
+      </button>
     </div>
     <div class="gastos__caja">
       <span class="meta-label">Caja</span>
@@ -32,91 +40,6 @@
   @if (mensaje()) {
     <div class="rp-alert rp-alert--warning">{{ mensaje() }}</div>
   }
-
-  <section class="rp-panel">
-    <div class="panel-header">
-      <div>
-        <h2>Nuevo gasto</h2>
-        <p class="gastos__desc">
-          El monto se descuenta del medio de pago. Al registrar eliges el tercero y, si Siigo está
-          configurado, el egreso queda a su nombre.
-        </p>
-      </div>
-    </div>
-
-    <form class="rp-form-grid" [formGroup]="form" (ngSubmit)="registrar()">
-      <div class="rp-field">
-        <label for="tipoGastoId">Tipo de gasto</label>
-        <select id="tipoGastoId" formControlName="tipoGastoId">
-          <option [ngValue]="null">Seleccione el tipo</option>
-          @for (tipo of tiposGasto(); track tipo.id) {
-            <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="rp-field">
-        <label for="medioCajaId">Origen de caja</label>
-        <select id="medioCajaId" formControlName="medioCajaId">
-          <option [ngValue]="null">Seleccione el medio</option>
-          @for (saldo of saldosCaja(); track saldo.medioCajaId) {
-            <option [ngValue]="saldo.medioCajaId">
-              {{ saldo.medioNombre }} — {{ formatCurrency(saldo.saldoActual) }}
-            </option>
-          }
-        </select>
-        @if (medioSeleccionado(); as medio) {
-          <p class="rp-hint">Disponible: {{ formatCurrency(medio.saldoActual) }}</p>
-        }
-      </div>
-
-      <div class="rp-field">
-        <label for="terceroKey">Proveedor Siigo</label>
-        <select id="terceroKey" formControlName="terceroKey">
-          <option value="">
-            {{ loadingProveedores() ? 'Cargando proveedores...' : 'Seleccione el proveedor' }}
-          </option>
-          @for (proveedor of proveedoresSiigo(); track proveedorKey(proveedor)) {
-            <option [value]="proveedorKey(proveedor)">{{ etiquetaProveedor(proveedor) }}</option>
-          }
-        </select>
-        <p class="rp-hint">Lista de proveedores activos en Siigo.</p>
-      </div>
-
-      <div class="rp-field">
-        <label for="monto">Monto</label>
-        <input
-          id="monto"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          [value]="montoDisplay()"
-          (input)="onMontoInput($event)"
-        />
-      </div>
-
-      <div class="rp-field gastos__observacion">
-        <label for="observacion">Observación</label>
-        <input
-          id="observacion"
-          type="text"
-          maxlength="500"
-          formControlName="observacion"
-          placeholder="Detalle del gasto"
-        />
-      </div>
-
-      <div class="rp-form-actions gastos__actions">
-        <button
-          type="submit"
-          class="rp-btn rp-btn--primary"
-          [disabled]="saving() || loadingProveedores() || form.invalid || !cajaAbierta()"
-        >
-          {{ saving() ? 'Registrando...' : 'Registrar gasto' }}
-        </button>
-      </div>
-    </form>
-  </section>
 
   <section class="rp-panel gastos-panel">
     <div class="panel-header gastos__toolbar">
@@ -159,7 +82,24 @@
               <td class="cell-secondary">{{ gasto.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td class="cell-primary">{{ gasto.tipoGastoNombre }}</td>
               <td class="cell-secondary">{{ gasto.terceroNombre || gasto.terceroIdentificacion || '—' }}</td>
-              <td class="cell-secondary">{{ gasto.medioCajaNombre }}</td>
+              <td class="cell-secondary">
+                @if (gasto.pagos; as pagos) {
+                  @if (pagos.length > 1) {
+                    <ul class="gastos__medios">
+                      @for (pago of pagos; track pago.medioCajaId) {
+                        <li>
+                          <span>{{ pago.medioCajaNombre }}</span>
+                          <strong>{{ formatCurrency(pago.monto) }}</strong>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    {{ gasto.medioCajaNombre }}
+                  }
+                } @else {
+                  {{ gasto.medioCajaNombre }}
+                }
+              </td>
               <td class="cell-secondary">{{ formatCurrency(gasto.monto) }}</td>
               <td class="cell-secondary">{{ gasto.observacion || '—' }}</td>
               <td class="cell-secondary">{{ gasto.siigoId ? 'Enviado' : '—' }}</td>
@@ -175,4 +115,126 @@
     }
   </section>
 
+  @if (modalAbierto()) {
+    <app-rp-modal title="Registrar gasto" [wide]="variosMedios()" (closed)="cerrarModal()">
+      @if (modalError()) {
+        <div class="rp-alert rp-alert--error">{{ modalError() }}</div>
+      }
+
+      <form class="rp-form-grid gastos-modal" [formGroup]="form" (ngSubmit)="registrar()">
+        <div class="rp-field">
+          <label for="tipoGastoId">Tipo de gasto</label>
+          <select id="tipoGastoId" formControlName="tipoGastoId">
+            <option [ngValue]="null">Seleccione el tipo</option>
+            @for (tipo of tiposGasto(); track tipo.id) {
+              <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="rp-field">
+          <label for="monto">Monto</label>
+          <input
+            id="monto"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="montoDisplay()"
+            (input)="onMontoInput($event)"
+          />
+        </div>
+
+        <label class="gastos-modal__check">
+          <input
+            type="checkbox"
+            [checked]="variosMedios()"
+            [disabled]="saldosCaja().length < 2 || saving()"
+            (change)="onVariosMediosChange($any($event.target).checked)"
+          />
+          Pagar con varios medios de pago
+        </label>
+        @if (saldosCaja().length < 2) {
+          <p class="rp-hint gastos-modal__hint">
+            La caja abierta tiene un solo medio. El pago múltiple necesita al menos dos.
+          </p>
+        }
+
+        @if (!variosMedios()) {
+          <div class="rp-field">
+            <label for="medioCajaId">Origen de caja</label>
+            <select id="medioCajaId" formControlName="medioCajaId">
+              <option [ngValue]="null">Seleccione el medio</option>
+              @for (saldo of saldosCaja(); track saldo.medioCajaId) {
+                <option [ngValue]="saldo.medioCajaId">
+                  {{ saldo.medioNombre }} — {{ formatCurrency(saldo.saldoActual) }}
+                </option>
+              }
+            </select>
+            @if (medioSeleccionado(); as medio) {
+              <p class="rp-hint">Disponible: {{ formatCurrency(medio.saldoActual) }}</p>
+            }
+          </div>
+        } @else {
+          <div class="gastos-modal__pagos">
+            @for (linea of lineasPago(); track linea.medioCajaId) {
+              <div class="gastos-modal__pago">
+                <div class="gastos-modal__pago-meta">
+                  <span>{{ saldoDe(linea.medioCajaId)?.medioNombre }}</span>
+                  <small>Disponible: {{ formatCurrency(saldoDe(linea.medioCajaId)?.saldoActual) }}</small>
+                </div>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [attr.aria-label]="'Monto en ' + (saldoDe(linea.medioCajaId)?.medioNombre ?? 'medio')"
+                  [value]="linea.display"
+                  (input)="onLineaMontoInput(linea.medioCajaId, $event)"
+                />
+              </div>
+            }
+            <p
+              class="gastos-modal__resumen"
+              [class.gastos-modal__resumen--ok]="repartoListo() && formValue().monto > 0"
+              [class.gastos-modal__resumen--pendiente]="!repartoListo()"
+            >
+              Asignado {{ formatCurrency(totalAsignado()) }} de {{ formatCurrency(formValue().monto) }}.
+              @if (formValue().monto <= 0) {
+                Indique el monto y repártalo en al menos dos medios.
+              } @else if (repartoListo()) {
+                El reparto coincide con el monto.
+              } @else if (totalAsignado() > formValue().monto) {
+                Sobran {{ formatCurrency(totalAsignado() - formValue().monto) }}.
+              } @else {
+                Faltan {{ formatCurrency(formValue().monto - totalAsignado()) }}.
+              }
+            </p>
+          </div>
+        }
+
+        <div class="rp-field">
+          <label for="observacion">Observación</label>
+          <input
+            id="observacion"
+            type="text"
+            maxlength="500"
+            formControlName="observacion"
+            placeholder="Detalle del gasto"
+          />
+        </div>
+
+        <div class="rp-form-actions gastos-modal__actions">
+          <button type="button" class="rp-btn rp-btn--secondary" [disabled]="saving()" (click)="cerrarModal()">
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="rp-btn rp-btn--primary"
+            [disabled]="saving() || form.invalid || !cajaAbierta() || (variosMedios() && !repartoListo())"
+          >
+            {{ saving() ? 'Registrando...' : 'Registrar gasto' }}
+          </button>
+        </div>
+      </form>
+    </app-rp-modal>
+  }
 </div>

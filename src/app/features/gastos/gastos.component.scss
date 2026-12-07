@@ -16,6 +16,11 @@
     margin-top: 0;
     align-self: end;
   }
+
+  .gastos-modal__actions {
+    margin-top: var(--spacing-md);
+    align-self: stretch;
+  }
 }
 
 .gastos__caja {
@@ -74,9 +79,107 @@
   color: var(--rp-text-secondary);
 }
 
-.gastos__observacion,
-.gastos__actions {
-  grid-column: 1 / -1;
+.gastos__registrar {
+  margin-top: var(--spacing-md);
+}
+
+.gastos-modal.rp-form-grid {
+  grid-template-columns: 1fr;
+}
+
+.gastos-modal__check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--rp-text);
+  cursor: pointer;
+
+  input {
+    margin: 0;
+  }
+}
+
+.gastos-modal__hint {
+  margin: 0;
+}
+
+.gastos-modal__pagos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.gastos-modal__pago {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5rem;
+  gap: 0.75rem;
+  align-items: center;
+
+  input {
+    width: 100%;
+    padding: 0.6875rem 0.875rem;
+    border: 1px solid var(--rp-border);
+    border-radius: var(--radius-md);
+    background: var(--rp-surface);
+    color: var(--rp-text);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+
+    &:focus {
+      outline: 2px solid var(--rp-primary-light);
+      border-color: var(--rp-primary);
+    }
+  }
+}
+
+.gastos-modal__pago-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--rp-text);
+
+  small {
+    color: var(--rp-text-muted);
+    font-size: 0.75rem;
+  }
+}
+
+.gastos-modal__resumen {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--rp-text-secondary);
+}
+
+.gastos-modal__resumen--ok {
+  color: var(--rp-success);
+}
+
+.gastos-modal__resumen--pendiente {
+  color: var(--rp-danger);
+}
+
+.gastos-modal__actions {
+  justify-content: flex-end;
+}
+
+.gastos__medios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--rp-text);
+  }
 }
 
 .gastos-panel {

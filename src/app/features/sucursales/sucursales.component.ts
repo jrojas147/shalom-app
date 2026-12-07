@@ -150,6 +150,7 @@ export class SucursalesComponent implements OnInit {
     entidadBancariaId: [null as number | null],
     numeroCuenta: [''],
     tipoCuenta: ['' as TipoCuenta | ''],
+    cuentaContable: [null as number | null, [Validators.min(0)]],
     activo: [true],
   });
 
@@ -287,6 +288,7 @@ export class SucursalesComponent implements OnInit {
       entidadBancariaId: null,
       numeroCuenta: sucursal.numeroCuenta ?? '',
       tipoCuenta: sucursal.tipoCuenta ?? '',
+      cuentaContable: sucursal.cuentaContable ? Number(sucursal.cuentaContable) : null,
       activo: sucursal.activo,
     });
     this.conjuntoForm.controls.municipioId.disable();
@@ -376,6 +378,8 @@ export class SucursalesComponent implements OnInit {
       banco: entidadBancaria?.nombre,
       numeroCuenta: raw.numeroCuenta.trim() || undefined,
       tipoCuenta: raw.tipoCuenta || undefined,
+      cuentaContable:
+        raw.cuentaContable == null ? undefined : String(Math.trunc(Number(raw.cuentaContable))),
       activo: raw.activo,
     };
 
@@ -727,6 +731,7 @@ export class SucursalesComponent implements OnInit {
       s.direccion.toLowerCase().includes(q) ||
       s.administrador?.nombre.toLowerCase().includes(q) ||
       s.administrador?.documento.toLowerCase().includes(q) ||
+      (s.cuentaContable ?? '').toLowerCase().includes(q) ||
       false
     );
   }
@@ -781,6 +786,7 @@ export class SucursalesComponent implements OnInit {
       entidadBancariaId: null,
       numeroCuenta: '',
       tipoCuenta: '',
+      cuentaContable: null,
       activo: true,
     });
     this.conjuntoForm.controls.municipioId.disable();

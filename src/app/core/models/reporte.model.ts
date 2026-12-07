@@ -33,6 +33,23 @@ export interface ReporteCompra {
   detalle: ReporteLinea[];
 }
 
+export interface ReportePagoRetribucion {
+  compraId: number;
+  numeroFactura: string;
+  fechaPago: string;
+  proveedorTipo: TipoProveedor;
+  proveedorDocumento: string | null;
+  proveedorNombre: string;
+  sucursalNombre: string | null;
+  total: number;
+  bonoAmbiental: number;
+  bonoTransporte: number;
+  anticipoAplicado: number;
+  pagadoCaja: number;
+  medioNombre: string | null;
+  usuarioRegistro: string | null;
+}
+
 export interface ReporteVenta {
   id: number;
   numeroFactura: string;
@@ -79,6 +96,36 @@ export interface ReporteProveedor {
   departamento: string | null;
   activo: boolean;
   createdAt: string;
+}
+
+export interface ReporteSucursal {
+  sucursalId: number;
+  idSucursal: number;
+  nombre: string;
+  nit: string;
+  numApartamentos: number;
+  email: string | null;
+  departamento: string;
+  municipio: string;
+  direccion: string;
+  banco: string | null;
+  numeroCuenta: string | null;
+  tipoCuenta: string | null;
+  cuentaContable: string | null;
+  fechaAlta: string;
+  activo: boolean;
+  administradorNombre: string | null;
+  administradorDocumento: string | null;
+  administradorTelefono: string | null;
+  recicladorId: number | null;
+  proveedorNombre: string | null;
+  proveedorTipoDocumento: string | null;
+  proveedorDocumento: string | null;
+  proveedorTelefono: string | null;
+  proveedorEmail: string | null;
+  proveedorActivo: boolean;
+  fechaInicio: string | null;
+  asociacionActiva: boolean;
 }
 
 export interface ReporteRecicladorHijo {
@@ -137,6 +184,25 @@ export interface ReporteMovimientoCaja {
   tipoAbonoNombre: string | null;
   referenciaTipo: string | null;
   referenciaId: number | null;
+  usuarioRegistro: string | null;
+  observacion: string | null;
+}
+
+export type ReporteAnticipoTipo = 'PROVEEDOR' | 'CLIENTE';
+export type ReporteAnticipoEstado = 'PENDIENTE' | 'APLICADO';
+
+export interface ReporteAnticipo {
+  id: number;
+  tipo: ReporteAnticipoTipo;
+  cajaId: number;
+  createdAt: string;
+  terceroNombre: string | null;
+  terceroDocumento: string | null;
+  medioCajaNombre: string | null;
+  monto: number;
+  montoAplicado: number;
+  saldoPendiente: number;
+  estado: ReporteAnticipoEstado;
   usuarioRegistro: string | null;
   observacion: string | null;
 }

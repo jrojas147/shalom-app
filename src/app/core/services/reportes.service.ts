@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { API_CORE_URL } from '../config/api.config';
 import { TipoProveedor } from '../models/proveedor.model';
 import {
+  ReporteAnticipo,
   ReporteCaja,
   ReporteCliente,
   ReporteCompra,
@@ -11,9 +12,11 @@ import {
   ReporteGasto,
   ReporteMovimientoCaja,
   ReporteMovimientoProducto,
+  ReportePagoRetribucion,
   ReporteProveedor,
   ReporteRangoFechas,
   ReporteRecicladorHijo,
+  ReporteSucursal,
   ReporteStockBodega,
   ReporteVenta,
 } from '../models/reporte.model';
@@ -32,6 +35,19 @@ export class ReportesService {
   exportarCompras(rango: ReporteRangoFechas, estado: ReporteCompraEstado | null): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/compras/excel`, {
       params: this.comprasParams(rango, estado),
+      responseType: 'blob',
+    });
+  }
+
+  getRetribuciones(rango: ReporteRangoFechas): Observable<ReportePagoRetribucion[]> {
+    return this.http.get<ReportePagoRetribucion[]>(`${this.baseUrl}/retribuciones`, {
+      params: this.rangoParams(rango),
+    });
+  }
+
+  exportarRetribuciones(rango: ReporteRangoFechas): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/retribuciones/excel`, {
+      params: this.rangoParams(rango),
       responseType: 'blob',
     });
   }
@@ -81,6 +97,19 @@ export class ReportesService {
     });
   }
 
+  getSucursales(soloActivos: boolean): Observable<ReporteSucursal[]> {
+    return this.http.get<ReporteSucursal[]>(`${this.baseUrl}/sucursales`, {
+      params: new HttpParams().set('soloActivos', soloActivos),
+    });
+  }
+
+  exportarSucursales(soloActivos: boolean): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/sucursales/excel`, {
+      params: new HttpParams().set('soloActivos', soloActivos),
+      responseType: 'blob',
+    });
+  }
+
   exportarHijosRecicladores(soloActivos: boolean): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/recicladores/hijos/excel`, {
       params: new HttpParams().set('soloActivos', soloActivos),
@@ -127,6 +156,19 @@ export class ReportesService {
     });
   }
 
+  getAnticipos(rango: ReporteRangoFechas, incluirAplicados: boolean): Observable<ReporteAnticipo[]> {
+    return this.http.get<ReporteAnticipo[]>(`${this.baseUrl}/anticipos`, {
+      params: this.anticiposParams(rango, incluirAplicados),
+    });
+  }
+
+  exportarAnticipos(rango: ReporteRangoFechas, incluirAplicados: boolean): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/anticipos/excel`, {
+      params: this.anticiposParams(rango, incluirAplicados),
+      responseType: 'blob',
+    });
+  }
+
   getMovimientosProductos(rango: ReporteRangoFechas): Observable<ReporteMovimientoProducto[]> {
     return this.http.get<ReporteMovimientoProducto[]>(`${this.baseUrl}/inventario/movimientos-productos`, {
       params: this.rangoParams(rango),
@@ -148,6 +190,10 @@ export class ReportesService {
     return this.http.get(`${this.baseUrl}/inventario/stock-bodega/excel`, {
       responseType: 'blob',
     });
+  }
+
+  private anticiposParams(rango: ReporteRangoFechas, incluirAplicados: boolean): HttpParams {
+    return this.rangoParams(rango).set('incluirAplicados', incluirAplicados);
   }
 
   private rangoParams(rango: ReporteRangoFechas): HttpParams {

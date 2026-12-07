@@ -77,6 +77,7 @@ export interface RegistrarPagoCompraPayload {
   paymentTypeId?: number | null;
   bonoAmbiental?: number | null;
   bonoTransporte?: number | null;
+  anticipoAplicar?: number | null;
 }
 
 export interface RegistrarCompraResponse {
