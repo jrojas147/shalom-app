@@ -190,7 +190,7 @@ export class PagoComprobantePrintService {
     }
     if (anticipo > 0) {
       filas.push(
-        `<div class="ticket__row"><span>(-) Anticipos</span><strong>${this.formatMoney(anticipo)}</strong></div>`
+        `<div class="ticket__row"><span>(-) Anticipos Material</span><strong>${this.formatMoney(anticipo)}</strong></div>`
       );
     }
     return filas.join('');

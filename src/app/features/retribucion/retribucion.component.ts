@@ -280,20 +280,27 @@ export class RetribucionComponent implements OnInit {
   }
 
   anticipoAplicable(total: number, conBonos = false): number {
-    const proveedor = this.proveedorSeleccionado();
-    if (!proveedor || proveedor.tipo !== 'INTERNO') {
-      return 0;
-    }
-    const saldo = Number(proveedor.totalAnticiposPendientes) || 0;
-    const compra = Number(total) || 0;
-    const base = conBonos ? Math.max(0, compra - this.bonos()) : compra;
-    return Math.min(base, saldo);
+    const partes = this.liquidarPago(total, conBonos);
+    return partes.anticipo;
   }
 
   netoAPagar(total: number, conBonos = false): number {
-    const compra = Number(total) || 0;
-    const bonos = conBonos ? this.bonos() : 0;
-    return Math.max(0, compra - bonos - this.anticipoAplicable(total, conBonos));
+    return this.liquidarPago(total, conBonos).neto;
+  }
+
+  /**
+   * Con anticipo pendiente, el anticipo aplicado y el neto de caja no cambian
+   * al definir bono ambiental o de transporte: el anticipo cubre esos bonos.
+   * Sin anticipo, los bonos sí reducen el neto.
+   */
+  private liquidarPago(total: number, conBonos: boolean): { anticipo: number; neto: number } {
+    const proveedor = this.proveedorSeleccionado();
+    const compra = Math.max(0, Number(total) || 0);
+    const saldo =
+      proveedor?.tipo === 'INTERNO' ? Math.max(0, Number(proveedor.totalAnticiposPendientes) || 0) : 0;
+    const anticipo = Math.min(saldo, compra);
+    const bonos = conBonos && anticipo <= 0 ? this.bonos() : 0;
+    return { anticipo, neto: Math.max(0, compra - anticipo - bonos) };
   }
 
   private bonos(): number {
