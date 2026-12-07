@@ -226,6 +226,18 @@
   }
 }
 
+.retribucion-anticipo__ayuda,
+.retribucion-anticipo__neto {
+  margin: 0 0 var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--rp-text-secondary);
+}
+
+.retribucion-anticipo__neto {
+  color: var(--rp-text);
+  font-weight: 600;
+}
+
 .retribucion-bonos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

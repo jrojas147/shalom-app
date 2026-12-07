@@ -378,10 +378,10 @@
             @if (bonoTransporte() > 0) {
               <div><span>(-) Bono transporte</span><strong>{{ formatCurrency(bonoTransporte()) }}</strong></div>
             }
-            @if (anticipoAplicable(detalle.total, true) > 0) {
+            @if (hayAnticipoPendiente() || anticipoAplicable(detalle.total, true) > 0) {
               <div><span>(-) Anticipos Material</span><strong>{{ formatCurrency(anticipoAplicable(detalle.total, true)) }}</strong></div>
             }
-            @if (bonoAmbiental() > 0 || bonoTransporte() > 0 || anticipoAplicable(detalle.total, true) > 0) {
+            @if (hayAnticipoPendiente() || bonoAmbiental() > 0 || bonoTransporte() > 0 || anticipoAplicable(detalle.total, true) > 0) {
               <div><span>Neto a pagar</span><strong>{{ formatCurrency(netoAPagar(detalle.total, true)) }}</strong></div>
             }
           </div>
@@ -483,6 +483,16 @@
           </div>
 
           <div class="retribucion-detalle__actions">
+            @if (hayAnticipoPendiente()) {
+              <button
+                type="button"
+                class="rp-btn rp-btn--ghost"
+                [disabled]="savingPago()"
+                (click)="abrirModificarAnticipo()"
+              >
+                Modificar anticipo
+              </button>
+            }
             <button
               type="button"
               class="rp-btn rp-btn--ghost"
@@ -509,5 +519,37 @@
         </div>
       }
     }
+  </app-rp-modal>
+}
+
+@if (modificarAnticipoAbierto() && compraDetalle(); as detalle) {
+  <app-rp-modal title="Modificar anticipo" [stacked]="true" (closed)="cerrarModificarAnticipo()">
+    <p class="retribucion-anticipo__ayuda">
+      Anticipo pendiente {{ formatCurrency(saldoAnticipoPendiente()) }}.
+      Este valor se usa en esta compra y el neto se recalcula.
+    </p>
+    <label class="rp-field">
+      <span>Anticipo a tener en cuenta</span>
+      <input
+        type="text"
+        inputmode="numeric"
+        [value]="anticipoModalDisplay()"
+        (input)="onAnticipoModalInput($event)"
+      />
+    </label>
+    <p class="retribucion-anticipo__neto">
+      Neto a pagar {{ formatCurrency(netoConAnticipo(detalle.total, anticipoModalValor())) }}
+    </p>
+    @if (errorAnticipoModal()) {
+      <div class="rp-alert rp-alert--error">{{ errorAnticipoModal() }}</div>
+    }
+    <div class="retribucion-detalle__actions">
+      <button type="button" class="rp-btn rp-btn--ghost" (click)="cerrarModificarAnticipo()">
+        Cancelar
+      </button>
+      <button type="button" class="rp-btn rp-btn--primary" (click)="aplicarAnticipoManual()">
+        Aplicar
+      </button>
+    </div>
   </app-rp-modal>
 }

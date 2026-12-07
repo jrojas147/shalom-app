@@ -140,7 +140,7 @@ const GRUPOS: GrupoInfo[] = [
       {
         id: 'anticipos',
         titulo: 'Anticipos',
-        descripcion: 'Anticipos de caja. Al inicio solo los que aún tienen saldo.',
+        descripcion: 'Anticipos con saldo, también si solo se usó una parte en el rango.',
       },
     ],
   },

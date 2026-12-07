@@ -93,6 +93,7 @@ export class ComprasService {
       paymentTypeId: payload.paymentTypeId ?? null,
       bonoAmbiental: payload.bonoAmbiental ?? 0,
       bonoTransporte: payload.bonoTransporte ?? 0,
+      anticipoAplicar: payload.anticipoAplicar ?? null,
     });
   }
 

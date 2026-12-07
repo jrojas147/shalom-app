@@ -73,6 +73,11 @@ export class RetribucionComponent implements OnInit {
   readonly bonoTransporte = signal(0);
   readonly bonoAmbientalDisplay = signal(formatCurrencyCo(0));
   readonly bonoTransporteDisplay = signal(formatCurrencyCo(0));
+  readonly anticipoManual = signal<number | null>(null);
+  readonly modificarAnticipoAbierto = signal(false);
+  readonly anticipoModalValor = signal(0);
+  readonly anticipoModalDisplay = signal(formatCurrencyCo(0));
+  readonly errorAnticipoModal = signal<string | null>(null);
 
   readonly siigoActivo = signal(false);
   readonly loadingRecibo = signal(false);
@@ -294,13 +299,88 @@ export class RetribucionComponent implements OnInit {
    * Sin anticipo, los bonos sí reducen el neto.
    */
   private liquidarPago(total: number, conBonos: boolean): { anticipo: number; neto: number } {
-    const proveedor = this.proveedorSeleccionado();
     const compra = Math.max(0, Number(total) || 0);
-    const saldo =
-      proveedor?.tipo === 'INTERNO' ? Math.max(0, Number(proveedor.totalAnticiposPendientes) || 0) : 0;
-    const anticipo = Math.min(saldo, compra);
+    const saldo = this.saldoAnticipoPendiente();
+    const base = Math.min(saldo, compra);
+    const manual = conBonos ? this.anticipoManual() : null;
+    const anticipo = manual == null ? base : Math.min(Math.max(0, manual), base);
     const bonos = conBonos && anticipo <= 0 ? this.bonos() : 0;
     return { anticipo, neto: Math.max(0, compra - anticipo - bonos) };
+  }
+
+  saldoAnticipoPendiente(): number {
+    const proveedor = this.proveedorSeleccionado();
+    return proveedor?.tipo === 'INTERNO'
+      ? Math.max(0, Number(proveedor.totalAnticiposPendientes) || 0)
+      : 0;
+  }
+
+  hayAnticipoPendiente(): boolean {
+    return this.saldoAnticipoPendiente() > 0;
+  }
+
+  abrirModificarAnticipo(): void {
+    const detalle = this.compraDetalle();
+    if (!detalle) {
+      return;
+    }
+    const actual = this.anticipoAplicable(Number(detalle.total) || 0, true);
+    this.anticipoModalValor.set(actual);
+    this.anticipoModalDisplay.set(formatCurrencyCo(actual));
+    this.errorAnticipoModal.set(null);
+    this.modificarAnticipoAbierto.set(true);
+  }
+
+  cerrarModificarAnticipo(): void {
+    this.modificarAnticipoAbierto.set(false);
+    this.errorAnticipoModal.set(null);
+  }
+
+  onAnticipoModalInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const selectionStart = input.selectionStart ?? input.value.length;
+    const digitsBefore = input.value.slice(0, selectionStart).replace(/\D/g, '').length;
+    const parsed = parseCurrencyCo(input.value) ?? 0;
+    const formatted = formatCurrencyCo(parsed);
+    this.anticipoModalValor.set(parsed);
+    this.anticipoModalDisplay.set(formatted);
+    input.value = formatted;
+    const cursor = resolveCurrencyCoCursor(formatted, digitsBefore);
+    requestAnimationFrame(() => input.setSelectionRange(cursor, cursor));
+    this.errorAnticipoModal.set(null);
+  }
+
+  aplicarAnticipoManual(): void {
+    const detalle = this.compraDetalle();
+    if (!detalle) {
+      return;
+    }
+    const compra = Math.max(0, Number(detalle.total) || 0);
+    const saldo = this.saldoAnticipoPendiente();
+    const valor = Math.max(0, this.anticipoModalValor());
+    if (valor > saldo + 0.009) {
+      this.errorAnticipoModal.set(
+        `El anticipo supera el saldo pendiente (${this.formatCurrency(saldo)}).`,
+      );
+      return;
+    }
+    if (valor > compra + 0.009) {
+      this.errorAnticipoModal.set(
+        `El anticipo supera el total de la compra (${this.formatCurrency(compra)}).`,
+      );
+      return;
+    }
+    this.anticipoManual.set(valor);
+    this.cerrarModificarAnticipo();
+  }
+
+  netoConAnticipo(total: number, anticipo: number): number {
+    const compra = Math.max(0, Number(total) || 0);
+    const usado = Math.max(0, anticipo);
+    if (usado > 0) {
+      return Math.max(0, compra - usado);
+    }
+    return Math.max(0, compra - this.bonos());
   }
 
   private bonos(): number {
@@ -315,6 +395,8 @@ export class RetribucionComponent implements OnInit {
     this.bonoTransporte.set(0);
     this.bonoAmbientalDisplay.set(formatCurrencyCo(0));
     this.bonoTransporteDisplay.set(formatCurrencyCo(0));
+    this.anticipoManual.set(null);
+    this.cerrarModificarAnticipo();
   }
 
   aceptarPago(): void {
@@ -443,7 +525,9 @@ export class RetribucionComponent implements OnInit {
   }
 
   private ejecutarRegistroPago(compra: Compra): void {
-    const netoPago = this.netoAPagar(Number(compra.total) || 0, true);
+    const totalCompra = Number(compra.total) || 0;
+    const anticipoConfirmado = this.anticipoAplicable(totalCompra, true);
+    const netoPago = this.netoAPagar(totalCompra, true);
     const medioCajaId = this.medioPagoId();
     if (netoPago > 0 && medioCajaId == null) {
       this.errorDetalle.set('Seleccione el medio de caja desde el que se realizará el pago.');
@@ -455,18 +539,26 @@ export class RetribucionComponent implements OnInit {
 
     const detalle = this.compraDetalle() ?? compra;
     const proveedor = this.proveedorSeleccionado();
+    const bonoAmbiental = this.aplicaBonos() ? this.bonoAmbiental() : 0;
+    const bonoTransporte = this.aplicaBonos() ? this.bonoTransporte() : 0;
 
     this.comprasService
       .registrarPago(compra.id, {
         medioCajaId: netoPago > 0 ? medioCajaId : null,
         fechaElaboracion: this.fechaElaboracion() || null,
         paymentTypeId: this.paymentTypeId(),
-        bonoAmbiental: this.aplicaBonos() ? this.bonoAmbiental() : 0,
-        bonoTransporte: this.aplicaBonos() ? this.bonoTransporte() : 0,
+        bonoAmbiental,
+        bonoTransporte,
+        anticipoAplicar: proveedor?.tipo === 'INTERNO' ? anticipoConfirmado : null,
       })
       .subscribe({
       next: (respuesta) => {
-        this.imprimirComprobantePago(detalle, proveedor, respuesta);
+        this.imprimirComprobantePago(detalle, proveedor, respuesta, {
+          anticipoAplicado: anticipoConfirmado,
+          montoPagadoCaja: netoPago,
+          bonoAmbiental,
+          bonoTransporte,
+        });
         this.savingPago.set(false);
         this.cerrarDetalle();
         this.cargarSaldoCaja();
@@ -508,7 +600,13 @@ export class RetribucionComponent implements OnInit {
   private imprimirComprobantePago(
     compra: Compra,
     proveedor: RetribucionProveedorPendiente | null,
-    pago?: RegistrarCompraResponse
+    pago?: RegistrarCompraResponse,
+    confirmado?: {
+      anticipoAplicado: number;
+      montoPagadoCaja: number;
+      bonoAmbiental: number;
+      bonoTransporte: number;
+    }
   ): void {
     const user = this.auth.currentUser();
     const nombreUsuario = [user?.nombre, user?.apellido].filter(Boolean).join(' ').trim();
@@ -541,13 +639,11 @@ export class RetribucionComponent implements OnInit {
           unidades,
         };
       }),
-      total: Number(pago?.montoPagadoCaja ?? this.netoAPagar(Number(compra.total) || 0, true)),
+      total: confirmado?.montoPagadoCaja ?? Number(pago?.montoPagadoCaja ?? 0),
       totalCompra: Number(pago?.totalCompra ?? compra.total) || 0,
-      anticipoAplicado: Number(
-        pago?.anticipoAplicado ?? this.anticipoAplicable(Number(compra.total) || 0, true)
-      ),
-      bonoAmbiental: Number(pago?.bonoAmbiental ?? this.bonoAmbiental()) || 0,
-      bonoTransporte: Number(pago?.bonoTransporte ?? this.bonoTransporte()) || 0,
+      anticipoAplicado: confirmado?.anticipoAplicado ?? Number(pago?.anticipoAplicado ?? 0),
+      bonoAmbiental: confirmado?.bonoAmbiental ?? Number(pago?.bonoAmbiental ?? 0),
+      bonoTransporte: confirmado?.bonoTransporte ?? Number(pago?.bonoTransporte ?? 0),
       pesoTotal: Number(compra.pesoTotal) || 0,
     });
   }
