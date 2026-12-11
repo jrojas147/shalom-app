@@ -36,6 +36,7 @@ export interface Compra {
   proveedorId: number;
   proveedorNombre?: string;
   aplicaFacturacionDian?: boolean;
+  facturacionDirecta?: boolean;
   sucursalId?: number | null;
   sucursalNombre?: string | null;
   total: number;
@@ -100,6 +101,7 @@ export function compraProveedorFromCompra(compra: Compra): CompraProveedorSelecc
     proveedorId: compra.proveedorId,
     nombre: compra.proveedorNombre ?? 'Proveedor',
     aplicaFacturacionDian: compra.aplicaFacturacionDian,
+    facturacionDirecta: compra.facturacionDirecta,
     sucursalId: compra.sucursalId ?? undefined,
     sucursalNombre: compra.sucursalNombre ?? undefined,
   };

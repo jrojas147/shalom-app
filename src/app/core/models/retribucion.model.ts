@@ -21,6 +21,7 @@ export interface RetribucionExterno {
   email?: string | null;
   activo: boolean;
   aplicaFacturacionDian: boolean;
+  facturacionDirecta: boolean;
   cantidadCompras: number;
   totalPendiente: number;
   pesoTotalPendiente: number;
@@ -42,6 +43,7 @@ export interface RetribucionProveedorPendiente {
   pesoTotalPendiente: number;
   tipo: 'INTERNO' | 'EXTERNO';
   aplicaFacturacionDian?: boolean;
+  facturacionDirecta?: boolean;
 }
 
 export function mapInternoPendiente(item: RetribucionInterno): RetribucionProveedorPendiente {
@@ -60,6 +62,7 @@ export function mapInternoPendiente(item: RetribucionInterno): RetribucionProvee
     pesoTotalPendiente: item.pesoTotalPendiente,
     tipo: 'INTERNO',
     aplicaFacturacionDian: true,
+    facturacionDirecta: false,
   };
 }
 
@@ -79,5 +82,6 @@ export function mapExternoPendiente(item: RetribucionExterno): RetribucionProvee
     pesoTotalPendiente: item.pesoTotalPendiente,
     tipo: 'EXTERNO',
     aplicaFacturacionDian: item.aplicaFacturacionDian,
+    facturacionDirecta: item.facturacionDirecta,
   };
 }

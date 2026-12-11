@@ -22,7 +22,7 @@
     @if (esTabInterna()) {
       Seleccione el reciclador interno y la sucursal asociada.
     } @else if (esTabExterna() && asignacionExternaAleatoria()) {
-      No se elige un proveedor. Al registrar la pre-compra se asigna uno al azar entre los activos con facturación DIAN.
+      Use facturación aleatoria o elija un proveedor con facturación directa. La directa no entra al sorteo.
     } @else if (esTabExterna()) {
       Seleccione el proveedor externo para {{ proposito() }}.
     } @else {
@@ -30,15 +30,13 @@
     }
   </p>
 
-  @if (!(esTabExterna() && asignacionExternaAleatoria())) {
-    <input
-      type="search"
-      class="proveedor-modal-search"
-      placeholder="Buscar..."
-      [value]="busqueda()"
-      (input)="onBusqueda($any($event.target).value)"
-    />
-  }
+  <input
+    type="search"
+    class="proveedor-modal-search"
+    placeholder="Buscar..."
+    [value]="busqueda()"
+    (input)="onBusqueda($any($event.target).value)"
+  />
 
   @if (loading()) {
     <p class="rp-loading">Cargando proveedores...</p>
@@ -111,13 +109,17 @@
         </section>
       }
     </div>
-  } @else if (esTabExterna() && asignacionExternaAleatoria()) {
-    <div class="proveedor-modal-actions">
-      <button type="button" class="rp-btn rp-btn--primary" (click)="confirmarExternoAleatorio()">
-        Usar proveedor externo
-      </button>
-    </div>
   } @else if (esTabExterna()) {
+    @if (asignacionExternaAleatoria()) {
+      <div class="proveedor-modal-actions proveedor-modal-actions--inicio">
+        <button type="button" class="rp-btn rp-btn--secondary" (click)="confirmarExternoAleatorio()">
+          Usar facturación aleatoria
+        </button>
+      </div>
+      <section class="proveedor-modal-section">
+        <h3>Facturación directa</h3>
+      </section>
+    }
     <ul class="proveedor-modal-list">
       @for (externo of externosFiltrados(); track externo.id) {
         <li>
@@ -135,7 +137,13 @@
           </button>
         </li>
       } @empty {
-        <li class="rp-empty">No hay proveedores externos activos</li>
+        <li class="rp-empty">
+          {{
+            asignacionExternaAleatoria()
+              ? 'No hay proveedores con facturación directa'
+              : 'No hay proveedores externos activos'
+          }}
+        </li>
       }
     </ul>
   } @else {

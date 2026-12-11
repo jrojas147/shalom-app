@@ -5,12 +5,16 @@ import { CodigoCiiu } from '../../core/models/codigo-ciiu.model';
 import { compraProveedorTipoLabel } from '../../core/models/compra-proveedor.model';
 import { SiigoProductoStock } from '../../core/models/configuracion-siigo.model';
 import {
+  AjusteDireccion,
+  AjusteInventario,
+  AjusteTipo,
   ExistenciaProducto,
   InventarioConsolidadoSui,
   InventarioEntrada,
   inventarioEstadoLabel,
 } from '../../core/models/inventario.model';
 import { Producto, productoIdVisible } from '../../core/models/producto.model';
+import { AuthService } from '../../core/services/auth.service';
 import { CodigosCiiuService } from '../../core/services/codigos-ciiu.service';
 import { ConfiguracionSiigoService } from '../../core/services/configuracion-siigo.service';
 import { InventarioService } from '../../core/services/inventario.service';
@@ -18,7 +22,7 @@ import { ProductosService } from '../../core/services/productos.service';
 import { RpModalComponent } from '../../shared/components/rp-modal/rp-modal.component';
 import { InventarioCierreMesComponent } from './inventario-cierre-mes/inventario-cierre-mes.component';
 
-type VistaInventario = 'resumen' | 'detalle' | 'cierre' | 'consolidado';
+type VistaInventario = 'resumen' | 'detalle' | 'cierre' | 'consolidado' | 'ajuste';
 
 @Component({
   selector: 'app-inventario',
@@ -29,6 +33,7 @@ type VistaInventario = 'resumen' | 'detalle' | 'cierre' | 'consolidado';
 })
 export class InventarioComponent implements OnInit {
   private readonly inventarioService = inject(InventarioService);
+  private readonly auth = inject(AuthService);
   private readonly productosService = inject(ProductosService);
   private readonly configuracionSiigoService = inject(ConfiguracionSiigoService);
   private readonly codigosCiiuService = inject(CodigosCiiuService);
@@ -53,6 +58,15 @@ export class InventarioComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly showDetalle = signal(false);
   readonly entradaSeleccionada = signal<InventarioEntrada | null>(null);
+  readonly ajusteProducto = signal<Producto | null>(null);
+  readonly ajusteDireccion = signal<AjusteDireccion>('INGRESO');
+  readonly ajusteTipo = signal<AjusteTipo>('AJUSTE');
+  readonly ajusteCantidad = signal('');
+  readonly ajusteObservacion = signal('');
+  readonly ajusteHistorial = signal<AjusteInventario[]>([]);
+  readonly ajusteFecha = signal(new Date());
+  readonly savingAjuste = signal(false);
+  readonly errorAjuste = signal<string | null>(null);
 
   readonly totalProductos = computed(() => this.resumen().length);
 
@@ -132,6 +146,16 @@ export class InventarioComponent implements OnInit {
     )
   );
 
+  readonly productosAjuste = computed(() => {
+    const q = this.busqueda().trim().toLowerCase();
+    const ciiuId = this.codigoCiiuFiltro();
+    return [...this.productosById().values()]
+      .filter((producto) => producto.estado === 'ACTIVO')
+      .filter((producto) => this.matchesSui(producto.id, ciiuId))
+      .filter((producto) => !q || this.matchesProductoAjuste(producto, q))
+      .sort((a, b) => a.nombreInterno.localeCompare(b.nombreInterno, 'es'));
+  });
+
   readonly productoFiltroNombre = computed(() => {
     const id = this.productoFiltroId();
     if (id === null) {
@@ -152,6 +176,21 @@ export class InventarioComponent implements OnInit {
   loadInventario(): void {
     if (this.vista() === 'cierre') {
       this.cierreRefresh.update((value) => value + 1);
+      return;
+    }
+    if (this.vista() === 'ajuste') {
+      this.loading.set(true);
+      this.error.set(null);
+      this.inventarioService.getResumen().subscribe({
+        next: (resumen) => {
+          this.resumen.set(resumen);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.error.set(this.extractErrorMessage(err));
+        },
+      });
       return;
     }
     if (this.vista() === 'consolidado') {
@@ -264,6 +303,98 @@ export class InventarioComponent implements OnInit {
     this.vista.set('detalle');
   }
 
+  stockProducto(productoId: number): number {
+    return this.resumen().find((item) => item.codigoProducto === productoId)?.cantidadDisponible ?? 0;
+  }
+
+  abrirAjuste(producto: Producto): void {
+    this.ajusteProducto.set(producto);
+    this.ajusteDireccion.set('INGRESO');
+    this.ajusteTipo.set('AJUSTE');
+    this.ajusteCantidad.set('');
+    this.ajusteObservacion.set('');
+    this.ajusteFecha.set(new Date());
+    this.errorAjuste.set(null);
+    this.ajusteHistorial.set([]);
+    this.inventarioService.getAjustes(producto.id).subscribe({
+      next: (data) => this.ajusteHistorial.set(data ?? []),
+      error: () => this.ajusteHistorial.set([]),
+    });
+  }
+
+  cerrarAjuste(): void {
+    if (this.savingAjuste()) {
+      return;
+    }
+    this.ajusteProducto.set(null);
+    this.errorAjuste.set(null);
+  }
+
+  cambiarDireccionAjuste(value: string): void {
+    const direccion: AjusteDireccion = value === 'SALIDA' ? 'SALIDA' : 'INGRESO';
+    this.ajusteDireccion.set(direccion);
+    const tipo = this.ajusteTipo();
+    if (direccion === 'INGRESO' && tipo === 'BAJA') {
+      this.ajusteTipo.set('AJUSTE');
+    }
+    if (direccion === 'SALIDA' && tipo === 'INGRESO') {
+      this.ajusteTipo.set('AJUSTE');
+    }
+    this.errorAjuste.set(null);
+  }
+
+  usuarioAjuste(): string {
+    const user = this.auth.currentUser();
+    const nombre = [user?.nombre, user?.apellido].filter(Boolean).join(' ').trim();
+    return nombre || user?.username || 'Usuario';
+  }
+
+  guardarAjuste(): void {
+    const producto = this.ajusteProducto();
+    if (!producto || this.savingAjuste()) {
+      return;
+    }
+    const cantidad = Number(String(this.ajusteCantidad()).replace(',', '.'));
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      this.errorAjuste.set('Indique una cantidad mayor a cero.');
+      return;
+    }
+    this.savingAjuste.set(true);
+    this.errorAjuste.set(null);
+    this.inventarioService
+      .registrarAjuste({
+        productoId: producto.id,
+        direccion: this.ajusteDireccion(),
+        tipo: this.ajusteTipo(),
+        cantidad,
+        observacion: this.ajusteObservacion().trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.savingAjuste.set(false);
+          this.ajusteProducto.set(null);
+          this.loadInventario();
+        },
+        error: (err) => {
+          this.savingAjuste.set(false);
+          this.errorAjuste.set(this.extractErrorMessage(err));
+        },
+      });
+  }
+
+  etiquetaAjusteTipo(tipo: AjusteTipo): string {
+    switch (tipo) {
+      case 'AJUSTE':
+        return 'Ajuste';
+      case 'INVENTARIO':
+        return 'Inventario';
+      case 'INGRESO':
+        return 'Ingreso';
+      case 'BAJA':
+        return 'Baja';
+    }
+  }
+
   limpiarFiltroProducto(): void {
     this.productoFiltroId.set(null);
   }
@@ -349,6 +480,14 @@ export class InventarioComponent implements OnInit {
       return true;
     }
     return this.productosById().get(codigoProducto)?.codigoCiiuId === ciiuId;
+  }
+
+  private matchesProductoAjuste(producto: Producto, q: string): boolean {
+    return (
+      this.idProductoVisible(producto.id).toLowerCase().includes(q) ||
+      this.nombreSui(producto.id).toLowerCase().includes(q) ||
+      producto.nombreInterno.toLowerCase().includes(q)
+    );
   }
 
   private matchesResumen(item: ExistenciaProducto, q: string): boolean {

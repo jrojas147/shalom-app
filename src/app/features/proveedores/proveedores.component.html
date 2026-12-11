@@ -229,6 +229,9 @@
                   @if (proveedor.aplicaFacturacionDian) {
                     <span class="rp-badge rp-badge--success">DIAN</span>
                   }
+                  @if (proveedor.facturacionDirecta) {
+                    <span class="rp-badge rp-badge--success">Directa</span>
+                  }
                   @if (proveedor.siigoId) {
                     <span class="rp-badge rp-badge--success">Siigo</span>
                   }
@@ -683,8 +686,22 @@
                 id="externoFacturacionDian"
                 type="checkbox"
                 formControlName="aplicaFacturacionDian"
+                (change)="marcarFacturacionAleatoria($any($event.target).checked)"
               />
-              Aplica facturación DIAN
+              Facturación aleatoria DIAN
+            </label>
+          </div>
+
+          <div class="rp-field proveedores-estado-field">
+            <label for="externoFacturacionDirecta">Facturación directa</label>
+            <label class="proveedores-estado-field__control" for="externoFacturacionDirecta">
+              <input
+                id="externoFacturacionDirecta"
+                type="checkbox"
+                formControlName="facturacionDirecta"
+                (change)="marcarFacturacionDirecta($any($event.target).checked)"
+              />
+              Facturación directa
             </label>
           </div>
 

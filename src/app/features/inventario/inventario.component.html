@@ -2,7 +2,7 @@
   <header class="rp-page-header">
     <div>
       <h1>Inventario</h1>
-      <p>Consulta de existencias por producto, consolidado SUI, movimientos y cierre de inventario.</p>
+      <p>Consulta de existencias por producto, consolidado SUI, movimientos, ajustes y cierre de inventario.</p>
     </div>
   </header>
 
@@ -10,7 +10,7 @@
     <div class="rp-alert rp-alert--error">{{ error() }}</div>
   }
 
-  @if (vista() !== 'cierre' && vista() !== 'consolidado') {
+  @if (vista() !== 'cierre' && vista() !== 'consolidado' && vista() !== 'ajuste') {
     <section class="inventario-stats">
     <article class="inventario-stat">
       <span class="inventario-stat__label">Productos con stock</span>
@@ -45,6 +45,14 @@
           (click)="setVista('detalle')"
         >
           Movimientos detallados
+        </button>
+        <button
+          type="button"
+          class="inventario-tab"
+          [class.active]="vista() === 'ajuste'"
+          (click)="setVista('ajuste')"
+        >
+          Ajuste inventario
         </button>
         <button
           type="button"
@@ -86,7 +94,7 @@
         type="search"
         class="inventario__search"
         [placeholder]="
-          vista() === 'resumen'
+          vista() === 'resumen' || vista() === 'ajuste'
             ? 'Buscar por ID, código o nombre de producto...'
             : vista() === 'consolidado'
               ? 'Buscar por código o material SUI...'
@@ -162,6 +170,47 @@
                   busqueda() || codigoCiiuFiltro() != null
                     ? 'No hay existencias que coincidan con el filtro.'
                     : 'No hay existencias disponibles.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (vista() === 'ajuste') {
+      <table class="rp-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Producto</th>
+            <th>CATEGORIA SUI</th>
+            <th class="cell-num">Disponible KG</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (producto of productosAjuste(); track producto.id) {
+            <tr>
+              <td class="cell-mono">{{ idProductoVisible(producto.id) }}</td>
+              <td class="cell-primary">{{ producto.nombreInterno }}</td>
+              <td class="cell-secondary">{{ nombreSui(producto.id) }}</td>
+              <td class="cell-num cell-primary">{{ formatPeso(stockProducto(producto.id)) }}</td>
+              <td class="cell-actions">
+                <button
+                  type="button"
+                  class="rp-btn rp-btn--ghost"
+                  (click)="abrirAjuste(producto)"
+                >
+                  realizar movimientos
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="cell-empty">
+                {{
+                  busqueda() || codigoCiiuFiltro() != null
+                    ? 'No hay productos que coincidan con el filtro.'
+                    : 'No hay productos activos.'
                 }}
               </td>
             </tr>
@@ -299,6 +348,128 @@
     }
   </section>
 </div>
+
+@if (ajusteProducto(); as producto) {
+  <app-rp-modal
+    [title]="'Movimiento · ' + producto.nombreInterno"
+    [stacked]="showDetalle()"
+    (closed)="cerrarAjuste()"
+  >
+    <form class="ajuste-form" (submit)="$event.preventDefault(); guardarAjuste()">
+      <p class="ajuste-form__stock">
+        Disponible {{ formatPeso(stockProducto(producto.id)) }} KG
+      </p>
+      @if (errorAjuste()) {
+        <div class="rp-alert rp-alert--error">{{ errorAjuste() }}</div>
+      }
+      <label class="ajuste-form__field">
+        <span>Movimiento</span>
+        <select
+          [value]="ajusteDireccion()"
+          [disabled]="savingAjuste()"
+          (change)="cambiarDireccionAjuste($any($event.target).value)"
+        >
+          <option value="INGRESO">Ingreso</option>
+          <option value="SALIDA">Salida</option>
+        </select>
+      </label>
+      @if (ajusteDireccion() === 'INGRESO') {
+        <label class="ajuste-form__field">
+          <span>Tipo de ingreso</span>
+          <select
+            [value]="ajusteTipo()"
+            [disabled]="savingAjuste()"
+            (change)="ajusteTipo.set($any($event.target).value)"
+          >
+            <option value="AJUSTE">Ajuste</option>
+            <option value="INVENTARIO">Inventario</option>
+            <option value="INGRESO">Ingreso</option>
+          </select>
+        </label>
+      } @else {
+        <label class="ajuste-form__field">
+          <span>Tipo de egreso</span>
+          <select
+            [value]="ajusteTipo()"
+            [disabled]="savingAjuste()"
+            (change)="ajusteTipo.set($any($event.target).value)"
+          >
+            <option value="AJUSTE">Ajuste</option>
+            <option value="INVENTARIO">Inventario</option>
+            <option value="BAJA">Baja</option>
+          </select>
+        </label>
+      }
+      <label class="ajuste-form__field">
+        <span>Cantidad (KG)</span>
+        <input
+          type="number"
+          min="0.001"
+          step="0.001"
+          inputmode="decimal"
+          [value]="ajusteCantidad()"
+          [disabled]="savingAjuste()"
+          (input)="ajusteCantidad.set($any($event.target).value)"
+        />
+      </label>
+      <label class="ajuste-form__field">
+        <span>Observación</span>
+        <textarea
+          rows="3"
+          maxlength="500"
+          [value]="ajusteObservacion()"
+          [disabled]="savingAjuste()"
+          (input)="ajusteObservacion.set($any($event.target).value)"
+        ></textarea>
+      </label>
+      <div class="ajuste-form__meta">
+        <div>
+          <span>{{ ajusteDireccion() === 'INGRESO' ? 'Ingresado por' : 'Egresado por' }}</span>
+          <strong>{{ usuarioAjuste() }}</strong>
+        </div>
+        <div>
+          <span>{{ ajusteDireccion() === 'INGRESO' ? 'Fecha de ingreso' : 'Fecha de egreso' }}</span>
+          <strong>{{ ajusteFecha() | date: 'dd/MM/yyyy HH:mm' }}</strong>
+        </div>
+      </div>
+      <div class="ajuste-form__actions">
+        <button type="button" class="rp-btn rp-btn--ghost" [disabled]="savingAjuste()" (click)="cerrarAjuste()">
+          Cancelar
+        </button>
+        <button type="submit" class="rp-btn rp-btn--primary" [disabled]="savingAjuste()">
+          {{ savingAjuste() ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+    @if (ajusteHistorial().length > 0) {
+      <h3 class="ajuste-form__historial-titulo">Movimientos registrados</h3>
+      <table class="rp-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Usuario</th>
+            <th>Movimiento</th>
+            <th>Tipo</th>
+            <th class="cell-num">Cantidad</th>
+            <th>Observación</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ajuste of ajusteHistorial(); track ajuste.id) {
+            <tr>
+              <td class="cell-secondary">{{ ajuste.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ ajuste.usuarioRegistro || '—' }}</td>
+              <td>{{ ajuste.direccion === 'INGRESO' ? 'Ingreso' : 'Salida' }}</td>
+              <td>{{ etiquetaAjusteTipo(ajuste.tipo) }}</td>
+              <td class="cell-num">{{ formatPeso(ajuste.cantidad) }} KG</td>
+              <td class="cell-secondary">{{ ajuste.observacion || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-rp-modal>
+}
 
 @if (showDetalle() && entradaSeleccionada(); as entrada) {
   <app-rp-modal title="Detalle de movimiento" (closed)="cerrarDetalle()">
