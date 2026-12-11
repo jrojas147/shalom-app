@@ -71,6 +71,31 @@ export const INVENTARIO_ESTADOS: InventarioEstado[] = [
   'BLOQUEADO',
 ];
 
+export type AjusteDireccion = 'INGRESO' | 'SALIDA';
+export type AjusteTipo = 'AJUSTE' | 'INVENTARIO' | 'INGRESO' | 'BAJA';
+
+export interface AjusteInventario {
+  id: number;
+  productoId: number;
+  nombreProducto: string;
+  direccion: AjusteDireccion;
+  tipo: AjusteTipo;
+  cantidad: number;
+  observacion?: string | null;
+  usuarioRegistroId: number;
+  usuarioRegistro?: string | null;
+  createdAt: string;
+  existencia?: number | null;
+}
+
+export interface RegistrarAjusteInventario {
+  productoId: number;
+  direccion: AjusteDireccion;
+  tipo: AjusteTipo;
+  cantidad: number;
+  observacion?: string | null;
+}
+
 export function inventarioEstadoLabel(estado: InventarioEstado): string {
   switch (estado) {
     case 'DISPONIBLE':

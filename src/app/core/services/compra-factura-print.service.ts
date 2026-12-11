@@ -178,10 +178,16 @@ export class CompraFacturaPrintService {
     const proveedor = data.proveedor;
     const tipo = compraProveedorTipoLabel(proveedor.tipo);
     const anticipoInicial = Number(data.anticipoInicial) || 0;
+    const ocultarNombre =
+      proveedor.tipo === 'EXTERNO' &&
+      !!proveedor.aplicaFacturacionDian &&
+      !proveedor.facturacionDirecta;
     const lines = [
       `<div class="ticket__row"><span>Tipo</span><span>${tipo}</span></div>`,
-      `<div class="ticket__line">${this.escapeHtml(proveedor.nombre)}</div>`,
     ];
+    if (!ocultarNombre) {
+      lines.push(`<div class="ticket__line">${this.escapeHtml(proveedor.nombre)}</div>`);
+    }
 
     if (proveedor.documento) {
       lines.push(`<div class="ticket__muted">Doc: ${this.escapeHtml(proveedor.documento)}</div>`);

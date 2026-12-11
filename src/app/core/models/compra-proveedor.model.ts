@@ -6,6 +6,7 @@ export interface CompraProveedorSeleccion {
   nombre: string;
   documento?: string;
   aplicaFacturacionDian?: boolean;
+  facturacionDirecta?: boolean;
   asignacionAleatoria?: boolean;
   sucursalId?: number;
   sucursalNombre?: string;

@@ -59,6 +59,65 @@
   }
 }
 
+.ajuste-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__stock {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--rp-text-secondary);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    span {
+      font-size: 0.8125rem;
+      color: var(--rp-text-secondary);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--rp-border);
+      border-radius: var(--radius-md);
+      background: var(--rp-surface);
+      color: var(--rp-text);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+    }
+  }
+
+  &__meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+
+    span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--rp-text-muted);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+  }
+
+  &__historial-titulo {
+    margin: 1rem 0 0.5rem;
+    font-size: 1rem;
+  }
+}
+
 .inventario-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

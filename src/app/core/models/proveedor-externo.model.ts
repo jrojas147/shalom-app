@@ -14,6 +14,7 @@ export interface ProveedorExterno {
   municipio?: string;
   siigoId?: string | null;
   aplicaFacturacionDian: boolean;
+  facturacionDirecta: boolean;
   activo: boolean;
 }
 
@@ -28,5 +29,6 @@ export interface ProveedorExternoRequest {
   departamento?: string;
   municipio?: string;
   aplicaFacturacionDian?: boolean;
+  facturacionDirecta?: boolean;
   activo?: boolean;
 }
