@@ -135,7 +135,7 @@
         <tbody>
           @for (item of externos(); track item.proveedorId) {
             <tr>
-              <td class="cell-primary">{{ item.nombre }}</td>
+              <td class="cell-primary">{{ nombreExterno(item) }}</td>
               <td class="cell-secondary">
                 @if (item.documento) {
                   {{ item.tipoDocumento }} {{ item.documento }}
@@ -182,7 +182,7 @@
 
 @if (proveedorSeleccionado(); as proveedor) {
   <app-rp-modal
-    [title]="'Validar — ' + proveedor.nombre"
+    [title]="tituloValidacion(proveedor)"
     [wide]="true"
     (closed)="cerrarValidacion()"
   >
@@ -296,7 +296,7 @@
             </div>
             <div>
               <span class="meta-label">Proveedor</span>
-              <strong>{{ detalle.proveedorNombre || '—' }}</strong>
+              <strong>{{ nombreProveedorDetalle(detalle.proveedorNombre) }}</strong>
             </div>
           </div>
 

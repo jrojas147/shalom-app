@@ -3,11 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_CORE_URL } from '../config/api.config';
 import {
+  AjusteInventario,
   ExistenciaProducto,
   InventarioConsolidadoSui,
   InventarioEntrada,
   InventarioProductoVendido,
   InventarioResumenSui,
+  RegistrarAjusteInventario,
 } from '../models/inventario.model';
 
 @Injectable({ providedIn: 'root' })
@@ -49,5 +51,15 @@ export class InventarioService {
 
   getExistenciaProducto(productoId: number): Observable<ExistenciaProducto> {
     return this.http.get<ExistenciaProducto>(`${this.baseUrl}/productos/${productoId}/existencia`);
+  }
+
+  getAjustes(productoId: number): Observable<AjusteInventario[]> {
+    return this.http.get<AjusteInventario[]>(`${this.baseUrl}/ajustes`, {
+      params: { productoId },
+    });
+  }
+
+  registrarAjuste(payload: RegistrarAjusteInventario): Observable<AjusteInventario> {
+    return this.http.post<AjusteInventario>(`${this.baseUrl}/ajustes`, payload);
   }
 }

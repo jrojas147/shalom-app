@@ -284,6 +284,27 @@ export class RetribucionComponent implements OnInit {
     return !!proveedor.aplicaFacturacionDian;
   }
 
+  nombreExterno(item: { nombre: string; aplicaFacturacionDian?: boolean }): string {
+    return item.aplicaFacturacionDian ? '—' : item.nombre;
+  }
+
+  tituloValidacion(proveedor: RetribucionProveedorPendiente): string {
+    return this.ocultaNombreAleatorio(proveedor) ? 'Validar' : `Validar — ${proveedor.nombre}`;
+  }
+
+  nombreProveedorDetalle(nombre?: string | null): string {
+    if (this.ocultaNombreAleatorio(this.proveedorSeleccionado())) {
+      return '—';
+    }
+    return nombre?.trim() || '—';
+  }
+
+  private ocultaNombreAleatorio(
+    proveedor: RetribucionProveedorPendiente | null | undefined
+  ): boolean {
+    return proveedor?.tipo === 'EXTERNO' && !!proveedor.aplicaFacturacionDian;
+  }
+
   anticipoAplicable(total: number, conBonos = false): number {
     const partes = this.liquidarPago(total, conBonos);
     return partes.anticipo;
@@ -617,6 +638,7 @@ export class RetribucionComponent implements OnInit {
 
     const fallbackNombre =
       proveedor?.tipo === 'EXTERNO' ? 'Proveedor externo' : 'Proveedor interno';
+    const ocultarNombre = this.ocultaNombreAleatorio(proveedor);
 
     this.pagoPrintService.imprimir({
       factura: compra.numeroFactura,
@@ -624,7 +646,9 @@ export class RetribucionComponent implements OnInit {
       comercioNombre: user?.comercioNombre ?? 'Comercio',
       usuarioNombre: nombreUsuario || user?.username || 'Usuario',
       usuarioUsername: user?.username ?? '',
-      beneficiarioNombre: proveedor?.nombre ?? compra.proveedorNombre ?? fallbackNombre,
+      beneficiarioNombre: ocultarNombre
+        ? '—'
+        : (proveedor?.nombre ?? compra.proveedorNombre ?? fallbackNombre),
       beneficiarioDocumento: documento,
       sucursalNombre: compra.sucursalNombre,
       anticipoInicial: this.anticipoInicial(),
