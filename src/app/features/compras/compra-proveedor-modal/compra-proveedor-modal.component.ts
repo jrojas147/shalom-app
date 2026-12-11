@@ -65,12 +65,12 @@ export class CompraProveedorModalComponent implements OnInit {
     )
   );
 
-  readonly externosFiltrados = computed(() =>
-    this.filtrarPorBusqueda(
-      this.externos(),
-      (p) => [p.nombre, p.documento, p.email, p.nombreContacto]
-    )
-  );
+  readonly externosFiltrados = computed(() => {
+    const base = this.asignacionExternaAleatoria()
+      ? this.externos().filter((p) => p.facturacionDirecta)
+      : this.externos();
+    return this.filtrarPorBusqueda(base, (p) => [p.nombre, p.documento, p.email, p.nombreContacto]);
+  });
 
   readonly empresasFiltradas = computed(() =>
     this.filtrarPorBusqueda(
@@ -153,6 +153,7 @@ export class CompraProveedorModalComponent implements OnInit {
       nombre: externo.nombre,
       documento: externo.documento,
       aplicaFacturacionDian: externo.aplicaFacturacionDian,
+      facturacionDirecta: externo.facturacionDirecta,
     });
   }
 

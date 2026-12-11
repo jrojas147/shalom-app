@@ -340,6 +340,7 @@ export class ProveedoresComponent implements OnInit {
     departamentoId: [null as number | null],
     municipioId: [null as number | null],
     aplicaFacturacionDian: [false],
+    facturacionDirecta: [false],
     activo: [true],
   });
 
@@ -1166,6 +1167,18 @@ export class ProveedoresComponent implements OnInit {
     });
   }
 
+  marcarFacturacionAleatoria(marcado: boolean): void {
+    if (marcado) {
+      this.externoForm.controls.facturacionDirecta.setValue(false);
+    }
+  }
+
+  marcarFacturacionDirecta(marcado: boolean): void {
+    if (marcado) {
+      this.externoForm.controls.aplicaFacturacionDian.setValue(false);
+    }
+  }
+
   saveExterno(): void {
     if (this.soloLectura() || !this.puedeGestionar()) {
       return;
@@ -1193,7 +1206,8 @@ export class ProveedoresComponent implements OnInit {
       direccion: raw.direccion.trim() || undefined,
       departamento: departamento?.nombre,
       municipio: municipio?.nombre,
-      aplicaFacturacionDian: raw.aplicaFacturacionDian,
+      aplicaFacturacionDian: raw.facturacionDirecta ? false : raw.aplicaFacturacionDian,
+      facturacionDirecta: raw.facturacionDirecta,
       activo: raw.activo,
     };
 
@@ -1497,6 +1511,7 @@ export class ProveedoresComponent implements OnInit {
       telefonoContacto: proveedor.telefonoContacto ?? '',
       direccion: proveedor.direccion ?? '',
       aplicaFacturacionDian: proveedor.aplicaFacturacionDian,
+      facturacionDirecta: proveedor.facturacionDirecta,
       activo: proveedor.activo,
     });
     this.patchExternoUbicacion(proveedor.departamento, proveedor.municipio);
@@ -1587,6 +1602,7 @@ export class ProveedoresComponent implements OnInit {
       departamentoId: null,
       municipioId: null,
       aplicaFacturacionDian: false,
+      facturacionDirecta: false,
       activo: true,
     });
     this.externoForm.controls.municipioId.disable();

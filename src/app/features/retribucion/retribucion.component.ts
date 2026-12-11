@@ -281,11 +281,15 @@ export class RetribucionComponent implements OnInit {
     if (!proveedor || proveedor.tipo !== 'EXTERNO') {
       return true;
     }
-    return !!proveedor.aplicaFacturacionDian;
+    return !!proveedor.aplicaFacturacionDian || !!proveedor.facturacionDirecta;
   }
 
-  nombreExterno(item: { nombre: string; aplicaFacturacionDian?: boolean }): string {
-    return item.aplicaFacturacionDian ? '—' : item.nombre;
+  nombreExterno(item: {
+    nombre: string;
+    aplicaFacturacionDian?: boolean;
+    facturacionDirecta?: boolean;
+  }): string {
+    return item.aplicaFacturacionDian && !item.facturacionDirecta ? '—' : item.nombre;
   }
 
   tituloValidacion(proveedor: RetribucionProveedorPendiente): string {
@@ -302,7 +306,11 @@ export class RetribucionComponent implements OnInit {
   private ocultaNombreAleatorio(
     proveedor: RetribucionProveedorPendiente | null | undefined
   ): boolean {
-    return proveedor?.tipo === 'EXTERNO' && !!proveedor.aplicaFacturacionDian;
+    return (
+      proveedor?.tipo === 'EXTERNO' &&
+      !!proveedor.aplicaFacturacionDian &&
+      !proveedor.facturacionDirecta
+    );
   }
 
   anticipoAplicable(total: number, conBonos = false): number {

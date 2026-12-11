@@ -178,7 +178,10 @@ export class CompraFacturaPrintService {
     const proveedor = data.proveedor;
     const tipo = compraProveedorTipoLabel(proveedor.tipo);
     const anticipoInicial = Number(data.anticipoInicial) || 0;
-    const ocultarNombre = proveedor.tipo === 'EXTERNO' && !!proveedor.aplicaFacturacionDian;
+    const ocultarNombre =
+      proveedor.tipo === 'EXTERNO' &&
+      !!proveedor.aplicaFacturacionDian &&
+      !proveedor.facturacionDirecta;
     const lines = [
       `<div class="ticket__row"><span>Tipo</span><span>${tipo}</span></div>`,
     ];

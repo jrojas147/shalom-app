@@ -734,7 +734,7 @@ export class GestionComprasComponent implements OnInit {
     if (!proveedor || proveedor.tipo !== 'EXTERNO') {
       return true;
     }
-    return !!proveedor.aplicaFacturacionDian;
+    return !!proveedor.aplicaFacturacionDian || !!proveedor.facturacionDirecta;
   }
 
   documentoSoportePendiente(): boolean {
