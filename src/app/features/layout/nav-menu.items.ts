@@ -22,7 +22,6 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
   { label: 'Translados', route: '/app/movimientos', icon: 'movimientos' },
   { label: 'Proveedores', route: '/app/proveedores', icon: 'proveedores' },
   { label: 'Reportes', route: '/app/reportes', icon: 'reportes' },
-  { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
   {
     label: 'Parametrización',
     icon: 'mas',
@@ -32,6 +31,7 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
       { label: 'Globos', route: '/app/empaques', icon: 'empaques' },
       { label: 'Sucursales', route: '/app/sucursales', icon: 'sucursales' },
       { label: 'Clientes', route: '/app/clientes', icon: 'clientes' },
+      { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
     ],
   },
   { label: 'Configuración', route: '/app/parametrizacion', icon: 'parametrizacion' },
