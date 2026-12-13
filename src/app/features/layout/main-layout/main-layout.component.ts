@@ -103,6 +103,7 @@ export class MainLayoutComponent {
   }
 
   onNavClick(event: MouseEvent, item: NavMenuItem): void {
+    this.cerrarGrupo();
     if (!this.compactNav() || !item.route) {
       return;
     }

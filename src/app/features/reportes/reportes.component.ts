@@ -195,7 +195,7 @@ export class ReportesComponent implements OnInit {
       this.subreportesActuales()[0]
   );
 
-  readonly desde = signal(primerDiaMesIso());
+  readonly desde = signal(haceDiasIso(4));
   readonly hasta = signal(hoyIso());
   readonly estadoCompra = signal<ReporteCompraEstado | null>('CONFIRMADA');
   readonly tipoProveedor = signal<TipoProveedor | null>(null);
@@ -711,9 +711,10 @@ function hoyIso(): string {
   return toIsoLocal(new Date());
 }
 
-function primerDiaMesIso(): string {
-  const hoy = new Date();
-  return toIsoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+function haceDiasIso(dias: number): string {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() - dias);
+  return toIsoLocal(fecha);
 }
 
 function toIsoLocal(date: Date): string {
