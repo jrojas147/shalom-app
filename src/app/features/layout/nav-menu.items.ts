@@ -6,6 +6,7 @@ export interface NavMenuItem {
   label: string;
   route: string;
   icon: NavIconName;
+  separatorBefore?: boolean;
 }
 
 const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
@@ -25,7 +26,7 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
   { label: 'Clientes', route: '/app/clientes', icon: 'clientes' },
   { label: 'Reportes', route: '/app/reportes', icon: 'reportes' },
   { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
-  { label: 'Parametrizacion', route: '/app/parametrizacion', icon: 'parametrizacion' },
+  { label: 'Parametrizacion', route: '/app/parametrizacion', icon: 'parametrizacion', separatorBefore: true },
   //{ label: 'Perfil', route: '/app/perfil', icon: 'perfil' },
 ];
 
