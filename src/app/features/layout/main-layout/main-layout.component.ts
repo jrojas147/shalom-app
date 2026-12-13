@@ -26,6 +26,15 @@ export class MainLayoutComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
   readonly navItems = computed(() => getNavItemsForRole(this.auth.currentUser()?.rol));
+  readonly grupoAbierto = signal<string | null>(null);
+  readonly grupoFlyout = signal<{ top: number; left: number } | null>(null);
+  readonly hijosAbiertos = computed(() => {
+    const nombre = this.grupoAbierto();
+    if (!nombre) {
+      return [];
+    }
+    return this.navItems().find((item) => item.label === nombre)?.children ?? [];
+  });
   readonly compactNav = signal(false);
   readonly revealedRoute = signal<string | null>(null);
   readonly revealedLabel = signal<{ text: string; top: number; left: number } | null>(null);
@@ -66,10 +75,35 @@ export class MainLayoutComponent {
     if (this.revealedRoute()) {
       this.ocultarEtiqueta();
     }
+    if (this.compactNav() && this.grupoAbierto()) {
+      this.cerrarGrupo();
+    }
+  }
+
+  alternarGrupo(event: MouseEvent, item: NavMenuItem): void {
+    event.stopPropagation();
+    this.skipDocumentClick = true;
+    this.ocultarEtiqueta();
+    if (this.grupoAbierto() === item.label) {
+      this.cerrarGrupo();
+      return;
+    }
+    this.grupoAbierto.set(item.label);
+    if (this.compactNav()) {
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      this.grupoFlyout.set({ top: rect.top, left: rect.right + 8 });
+    } else {
+      this.grupoFlyout.set(null);
+    }
+  }
+
+  cerrarGrupo(): void {
+    this.grupoAbierto.set(null);
+    this.grupoFlyout.set(null);
   }
 
   onNavClick(event: MouseEvent, item: NavMenuItem): void {
-    if (!this.compactNav()) {
+    if (!this.compactNav() || !item.route) {
       return;
     }
     if (this.revealedRoute() === item.route) {
@@ -93,6 +127,9 @@ export class MainLayoutComponent {
   onNavScroll(): void {
     if (this.revealedRoute()) {
       this.ocultarEtiqueta();
+    }
+    if (this.compactNav() && this.grupoAbierto()) {
+      this.cerrarGrupo();
     }
   }
 
