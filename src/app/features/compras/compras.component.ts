@@ -210,7 +210,7 @@ export class ComprasComponent implements OnInit {
       unidades: productoEsUnidad(producto) ? 1 : undefined,
       cantidadEmpaques: esSinEmpaque(empaque) ? 0 : 1,
     };
-    this.items.update((list) => [...list, nuevo]);
+    this.items.update((list) => [nuevo, ...list]);
     this.mensaje.set(null);
     this.error.set(null);
     this.mostrarDetalleEnMovil();
