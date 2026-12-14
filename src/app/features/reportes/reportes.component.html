@@ -46,7 +46,7 @@
 
     <div class="reportes__toolbar">
       <div class="reportes__filters">
-        @if (usaFechas()) {
+        @if (usaFechas() && subreporte() !== 'anticipos') {
           <label class="reportes__filter">
             <span>Desde</span>
             <input
@@ -100,6 +100,26 @@
             />
             Incluir anticipos ya aplicados
           </label>
+          @if (incluirAplicados()) {
+            <label class="reportes__filter">
+              <span>Desde</span>
+              <input
+                type="date"
+                [value]="desde()"
+                [max]="hasta()"
+                (change)="onDesdeChange($any($event.target).value)"
+              />
+            </label>
+            <label class="reportes__filter">
+              <span>Hasta</span>
+              <input
+                type="date"
+                [value]="hasta()"
+                [min]="desde()"
+                (change)="onHastaChange($any($event.target).value)"
+              />
+            </label>
+          }
         }
 
         @if (subreporte() === 'clientes' || subreporte() === 'proveedores' || subreporte() === 'hijos-recicladores' || subreporte() === 'sucursales') {
@@ -766,7 +786,7 @@
                       {{
                         incluirAplicados()
                           ? 'No hay anticipos en el rango seleccionado.'
-                          : 'No hay anticipos pendientes en el rango seleccionado.'
+                          : 'No hay anticipos pendientes.'
                       }}
                     </td>
                   </tr>

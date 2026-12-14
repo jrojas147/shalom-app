@@ -156,15 +156,18 @@ export class ReportesService {
     });
   }
 
-  getAnticipos(rango: ReporteRangoFechas, incluirAplicados: boolean): Observable<ReporteAnticipo[]> {
+  getAnticipos(
+    incluirAplicados: boolean,
+    rango?: ReporteRangoFechas | null
+  ): Observable<ReporteAnticipo[]> {
     return this.http.get<ReporteAnticipo[]>(`${this.baseUrl}/anticipos`, {
-      params: this.anticiposParams(rango, incluirAplicados),
+      params: this.anticiposParams(incluirAplicados, rango),
     });
   }
 
-  exportarAnticipos(rango: ReporteRangoFechas, incluirAplicados: boolean): Observable<Blob> {
+  exportarAnticipos(incluirAplicados: boolean, rango?: ReporteRangoFechas | null): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/anticipos/excel`, {
-      params: this.anticiposParams(rango, incluirAplicados),
+      params: this.anticiposParams(incluirAplicados, rango),
       responseType: 'blob',
     });
   }
@@ -192,8 +195,12 @@ export class ReportesService {
     });
   }
 
-  private anticiposParams(rango: ReporteRangoFechas, incluirAplicados: boolean): HttpParams {
-    return this.rangoParams(rango).set('incluirAplicados', incluirAplicados);
+  private anticiposParams(incluirAplicados: boolean, rango?: ReporteRangoFechas | null): HttpParams {
+    let params = new HttpParams().set('incluirAplicados', incluirAplicados);
+    if (rango) {
+      params = params.set('desde', rango.desde).set('hasta', rango.hasta);
+    }
+    return params;
   }
 
   private rangoParams(rango: ReporteRangoFechas): HttpParams {
