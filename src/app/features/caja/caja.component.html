@@ -79,8 +79,8 @@
         }
 
         <div class="caja__abono">
-          <h3 class="caja__abono-title">Abono a caja</h3>
-          <p class="caja__desc">Registre un ingreso a medio de pago que corresponda.</p>
+          <h3 class="caja__abono-title">Ingreso a caja</h3>
+          <p class="caja__desc">Registre ingreso de dinero al medio de pago que corresponda.</p>
           @if (!tiposAbono().length) {
             <p class="caja__desc">
               No hay tipos de abono activos. Configúrelos en Parametrización.
@@ -88,7 +88,7 @@
           }
           <div class="caja__form">
             <label>
-              <span>Tipo de abono</span>
+              <span>Tipo de ingreso</span>
               <select [value]="tipoAbonoId() ?? ''" (change)="onTipoAbonoChange($event)">
                 @if (!tiposAbono().length) {
                   <option value="">Sin tipos configurados</option>
