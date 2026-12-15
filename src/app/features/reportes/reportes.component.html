@@ -711,6 +711,8 @@
                   <th>ID caja</th>
                   <th>Fecha</th>
                   <th>Tipo de gasto</th>
+                  <th>NIT</th>
+                  <th>Tercero</th>
                   <th>Medio</th>
                   <th class="cell-num">Monto</th>
                   <th>Usuario</th>
@@ -724,6 +726,8 @@
                     <td class="cell-mono">{{ gasto.cajaId }}</td>
                     <td class="cell-secondary">{{ gasto.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ texto(gasto.tipoGastoNombre) }}</td>
+                    <td class="cell-mono">{{ texto(gasto.terceroIdentificacion) }}</td>
+                    <td>{{ texto(gasto.terceroNombre) }}</td>
                     <td class="cell-secondary">{{ texto(gasto.medioCajaNombre) }}</td>
                     <td class="cell-num cell-primary">{{ formatCurrency(gasto.monto) }}</td>
                     <td class="cell-secondary">{{ texto(gasto.usuarioRegistro) }}</td>
@@ -731,7 +735,7 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="8" class="cell-empty">No hay gastos en el rango seleccionado.</td>
+                    <td colspan="10" class="cell-empty">No hay gastos en el rango seleccionado.</td>
                   </tr>
                 }
               </tbody>

@@ -212,6 +212,8 @@ export interface ReporteGasto {
   cajaId: number;
   createdAt: string;
   tipoGastoNombre: string | null;
+  terceroIdentificacion: string | null;
+  terceroNombre: string | null;
   medioCajaNombre: string | null;
   monto: number;
   usuarioRegistro: string | null;
