@@ -31,6 +31,7 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
       { label: 'Globos', route: '/app/empaques', icon: 'empaques' },
       { label: 'Sucursales', route: '/app/sucursales', icon: 'sucursales' },
       { label: 'Clientes', route: '/app/clientes', icon: 'clientes' },
+      { label: 'Terceros', route: '/app/terceros', icon: 'proveedores' },
       { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
     ],
   },

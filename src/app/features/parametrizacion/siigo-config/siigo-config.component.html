@@ -96,7 +96,7 @@
               </button>
             </div>
             @if (!bodegas().length && !loadingBodegas()) {
-              <small class="siigo-hint">No hay bodegas activas en Siigo.</small>
+              <small class="siigo-hint">Bodegas Siggo.</small>
             }
             <small class="siigo-hint">
               Todos los ítems del documento soporte se envían a Siigo con esta bodega. Es obligatoria para confirmar compras.
@@ -113,7 +113,7 @@
               placeholder="Ej. 1500"
             />
             <small class="siigo-hint">
-              La primera compra usa este número. Cada compra siguiente suma 1. Si lo deja vacío, la secuencia sigue desde 1.
+              Se define el consecutivo inicial del comprobante del proveedor.
             </small>
           </label>
         </section>
@@ -180,8 +180,7 @@
         <section class="siigo-section">
           <h3 class="siigo-section__title">Egresos</h3>
           <p class="siigo-hint">
-            Recibo de pago a proveedores que se envía a Siigo al pagar una retribución. La fecha, el tipo de recibo y
-            de dónde sale el dinero se confirman en el detalle de la compra.
+            Recibo de pago a proveedores que se envía a Siigo al pagar una retribución. 
           </p>
 
           @if (documentosRp().length) {
@@ -224,8 +223,7 @@
         <section class="siigo-section">
           <h3 class="siigo-section__title">Gastos</h3>
           <p class="siigo-hint">
-            Al registrar un gasto se crea un egreso avanzado en Siigo: debita la cuenta del gasto y acredita la cuenta de caja.
-            El proveedor se elige de Siigo al registrar el gasto. El comprobante es el de la sección Egresos.
+            Requerido para registrar gastos en Siigo y generar contabilizacion de cuentas.
           </p>
           <label class="siigo-field">
             <span>Cuenta contable del gasto</span>

@@ -70,7 +70,12 @@
     } @else {
       <div class="compras-grid">
         @for (producto of productosFiltrados(); track producto.id) {
-          <button type="button" class="product-card" (click)="agregarProducto(producto)">
+          <button
+            type="button"
+            class="product-card"
+            title="Un clic lo agrega. Doble clic agrega otra línea del mismo producto."
+            (click)="onProductoClick(producto)"
+          >
             <div class="product-image-wrap">
               <div class="product-image">
                 @if (productoImagenUrl(producto.imagen); as imagenSrc) {
@@ -133,7 +138,7 @@
     </header>
 
     <div class="detail-items">
-      @for (item of items(); track item.productoId) {
+      @for (item of items(); track item.lineaId) {
         <article class="detail-item">
           <div class="item-top">
             <span class="item-icon">{{ productoIcono() }}</span>
@@ -143,7 +148,7 @@
             <button
               type="button"
               class="item-delete"
-              (click)="eliminarItem(item.productoId)"
+              (click)="eliminarItem(item.lineaId)"
               aria-label="Eliminar"
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -152,12 +157,12 @@
             </button>
           </div>
           <div class="item-empaque-row">
-            <label class="item-empaque-label" [for]="'empaque-' + item.productoId">Empaque</label>
+            <label class="item-empaque-label" [for]="'empaque-' + item.lineaId">Empaque</label>
             <select
-              [id]="'empaque-' + item.productoId"
+              [id]="'empaque-' + item.lineaId"
               class="item-empaque"
               [ngModel]="item.empaque"
-              (ngModelChange)="setEmpaque(item.productoId, $event)"
+              (ngModelChange)="setEmpaque(item.lineaId, $event)"
             >
               <option [value]="empaqueSinNombre">Sin empaque</option>
               @for (tipo of tiposEmpaque(); track tipo.id) {
@@ -168,14 +173,14 @@
                 }
               }
             </select>
-            <label class="item-empaque-label" [for]="'empaque-cant-' + item.productoId">Cant.</label>
+            <label class="item-empaque-label" [for]="'empaque-cant-' + item.lineaId">Cant.</label>
             <input
-              [id]="'empaque-cant-' + item.productoId"
+              [id]="'empaque-cant-' + item.lineaId"
               type="text"
               inputmode="numeric"
               class="item-empaque-cant"
               [ngModel]="item.cantidadEmpaques ?? 1"
-              (ngModelChange)="setCantidadEmpaques(item.productoId, $event)"
+              (ngModelChange)="setCantidadEmpaques(item.lineaId, $event)"
               [disabled]="esSinEmpaque(item.empaque)"
               title="Cantidad de empaques recibidos"
             />
@@ -184,22 +189,22 @@
             <div class="item-qty-stack">
               @if (productoEsUnidad(item.producto)) {
                 <div class="weight-control">
-                  <button type="button" (click)="ajustarUnidades(item.productoId, -1)" aria-label="Menos unidades">−</button>
+                  <button type="button" (click)="ajustarUnidades(item.lineaId, -1)" aria-label="Menos unidades">−</button>
                   <input
                     type="text"
                     inputmode="numeric"
                     class="weight-input"
                     [value]="unidadesItem(item.unidades)"
-                    (change)="onUnidadesInput(item.productoId, $any($event.target).value)"
+                    (change)="onUnidadesInput(item.lineaId, $any($event.target).value)"
                     title="Unidades compradas"
                   />
-                  <button type="button" (click)="ajustarUnidades(item.productoId, 1)" aria-label="Más unidades">+</button>
+                  <button type="button" (click)="ajustarUnidades(item.lineaId, 1)" aria-label="Más unidades">+</button>
                   <span class="weight-unit">UND</span>
                 </div>
               }
               <div class="weight-control">
               @if (permiteManual()) {
-                <button type="button" (click)="ajustarPeso(item.productoId, -0.5)" aria-label="Menos peso">−</button>
+                <button type="button" (click)="ajustarPeso(item.lineaId, -0.5)" aria-label="Menos peso">−</button>
               }
               <input
                 type="text"
@@ -207,11 +212,11 @@
                 class="weight-input"
                 [value]="formatPeso(item.pesoKg)"
                 [readonly]="!permiteManual()"
-                (change)="onPesoInput(item.productoId, $any($event.target).value)"
+                (change)="onPesoInput(item.lineaId, $any($event.target).value)"
                 [title]="permiteManual() ? 'Peso del producto. Si hay empaque, la tara se suma al bruto.' : 'Peso del producto leído desde la báscula.'"
               />
               @if (permiteManual()) {
-                <button type="button" (click)="ajustarPeso(item.productoId, 0.5)" aria-label="Más peso">+</button>
+                <button type="button" (click)="ajustarPeso(item.lineaId, 0.5)" aria-label="Más peso">+</button>
               }
               <span class="weight-unit">KG producto</span>
               @if (permiteBascula()) {
@@ -219,9 +224,9 @@
                   type="button"
                   class="weight-detect"
                   [disabled]="leyendoPesoId() != null"
-                  (click)="detectarPeso(item.productoId)"
+                  (click)="detectarPeso(item.lineaId)"
                 >
-                  {{ leyendoPesoId() === item.productoId ? 'Leyendo...' : 'Detectar peso' }}
+                  {{ leyendoPesoId() === item.lineaId ? 'Leyendo...' : 'Detectar peso' }}
                 </button>
               }
             </div>

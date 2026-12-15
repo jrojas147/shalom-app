@@ -14,6 +14,7 @@ export interface Gasto {
   pagos?: GastoPago[] | null;
   monto: number;
   observacion?: string | null;
+  terceroId?: number | null;
   terceroIdentificacion?: string | null;
   terceroNombre?: string | null;
   usuarioRegistroId: number;
@@ -34,6 +35,7 @@ export interface RegistrarGastoRequest {
   monto: number;
   observacion?: string;
   pagos?: RegistrarGastoPagoRequest[];
+  terceroId: number;
   terceroIdentificacion?: string;
   terceroNombre?: string;
   terceroSucursal?: number;

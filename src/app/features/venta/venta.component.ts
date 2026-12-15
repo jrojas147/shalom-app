@@ -304,6 +304,7 @@ export class VentaComponent implements OnInit {
     }
 
     const nuevo: CompraDetalleItem = {
+      lineaId: catalogo.id,
       productoId: catalogo.id,
       producto: catalogo,
       // pesoKg en venta = peso del producto (neto), sin tara.

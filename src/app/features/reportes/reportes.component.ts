@@ -140,7 +140,7 @@ const GRUPOS: GrupoInfo[] = [
       {
         id: 'anticipos',
         titulo: 'Anticipos',
-        descripcion: 'Anticipos con saldo, también si solo se usó una parte en el rango.',
+        descripcion: 'Pendientes de todos los periodos. Con los ya aplicados, consulta y descarga por rango de fechas.',
       },
     ],
   },
@@ -429,7 +429,7 @@ export class ReportesComponent implements OnInit {
       case 'anticipos':
         this.suscribir(
           cargaId,
-          this.reportesService.getAnticipos(rango!, this.incluirAplicados()),
+          this.reportesService.getAnticipos(this.incluirAplicados(), rango),
           (data) => this.anticipos.set(data)
         );
         break;
@@ -499,8 +499,10 @@ export class ReportesComponent implements OnInit {
         nombre = `reporte-gastos_${rango!.desde}_${rango!.hasta}.xlsx`;
         break;
       case 'anticipos':
-        descarga$ = this.reportesService.exportarAnticipos(rango!, this.incluirAplicados());
-        nombre = `reporte-anticipos_${rango!.desde}_${rango!.hasta}.xlsx`;
+        descarga$ = this.reportesService.exportarAnticipos(this.incluirAplicados(), rango);
+        nombre = rango
+          ? `reporte-anticipos_${rango.desde}_${rango.hasta}.xlsx`
+          : 'reporte-anticipos.xlsx';
         break;
       case 'movimientos-productos':
         descarga$ = this.reportesService.exportarMovimientosProductos(rango!);
@@ -532,6 +534,9 @@ export class ReportesComponent implements OnInit {
   }
 
   usaFechas(paso: SubreporteId = this.subreporte()): boolean {
+    if (paso === 'anticipos') {
+      return this.incluirAplicados();
+    }
     return (
       paso === 'compras' ||
       paso === 'retribuciones' ||
@@ -539,7 +544,6 @@ export class ReportesComponent implements OnInit {
       paso === 'cajas' ||
       paso === 'movimientos' ||
       paso === 'gastos' ||
-      paso === 'anticipos' ||
       paso === 'movimientos-productos'
     );
   }

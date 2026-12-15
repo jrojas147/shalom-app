@@ -3,9 +3,11 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CajaSaldo } from '../../core/models/caja.model';
 import { Gasto } from '../../core/models/gasto.model';
+import { Tercero } from '../../core/models/tercero.model';
 import { TipoGasto } from '../../core/models/tipo-gasto.model';
 import { CajaService } from '../../core/services/caja.service';
 import { GastosService } from '../../core/services/gastos.service';
+import { TercerosService } from '../../core/services/terceros.service';
 import { TiposGastoService } from '../../core/services/tipos-gasto.service';
 import {
   formatCurrencyCo,
@@ -32,10 +34,12 @@ export class GastosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly gastosService = inject(GastosService);
   private readonly tiposGastoService = inject(TiposGastoService);
+  private readonly tercerosService = inject(TercerosService);
   private readonly cajaService = inject(CajaService);
   private readonly confirmDialog = inject(RpConfirmDialogService);
 
   readonly tiposGasto = signal<TipoGasto[]>([]);
+  readonly terceros = signal<Tercero[]>([]);
   readonly saldosCaja = signal<CajaSaldo[]>([]);
   readonly gastos = signal<Gasto[]>([]);
   readonly cajaAbierta = signal(false);
@@ -52,6 +56,7 @@ export class GastosComponent implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     tipoGastoId: [null as number | null, Validators.required],
+    terceroId: [null as number | null, Validators.required],
     medioCajaId: [null as number | null, Validators.required],
     monto: [0, [Validators.required, Validators.min(1)]],
     observacion: ['', Validators.maxLength(500)],
@@ -69,6 +74,8 @@ export class GastosComponent implements OnInit {
         gasto.tipoGastoNombre,
         gasto.medioCajaNombre,
         ...(gasto.pagos ?? []).map((pago) => pago.medioCajaNombre),
+        gasto.terceroNombre,
+        gasto.terceroIdentificacion,
         gasto.observacion,
         gasto.usuarioRegistroNombre,
       ]
@@ -117,6 +124,19 @@ export class GastosComponent implements OnInit {
       },
       error: (err) =>
         this.error.set(err.error?.message ?? 'No se pudieron cargar los tipos de gasto.'),
+    });
+
+    this.tercerosService.getAll(true).subscribe({
+      next: (data) => {
+        const vigentes = (data ?? []).filter((tercero) => tercero.activo);
+        this.terceros.set(vigentes);
+        const actual = this.form.controls.terceroId.value;
+        if (actual && !vigentes.some((tercero) => tercero.id === actual)) {
+          this.form.controls.terceroId.setValue(null);
+        }
+      },
+      error: (err) =>
+        this.error.set(err.error?.message ?? 'No se pudieron cargar los terceros.'),
     });
 
     this.cargarCajaYGastos();
@@ -285,6 +305,7 @@ export class GastosComponent implements OnInit {
 
     this.modalError.set(null);
     const tipo = this.tiposGasto().find((item) => item.id === raw.tipoGastoId);
+    const tercero = this.terceros().find((item) => item.id === raw.terceroId);
     const detalleMedio = varios
       ? `${positivas.length} medios`
       : (this.saldosCaja().find((saldo) => saldo.medioCajaId === raw.medioCajaId)?.medioNombre ??
@@ -293,7 +314,7 @@ export class GastosComponent implements OnInit {
     this.confirmDialog
       .confirm({
         title: 'Registrar gasto',
-        message: `¿Registrar ${this.formatCurrency(raw.monto)} en ${tipo?.nombre ?? 'gasto'} desde ${detalleMedio}?`,
+        message: `¿Registrar ${this.formatCurrency(raw.monto)} en ${tipo?.nombre ?? 'gasto'} para ${tercero?.razonSocial ?? 'el tercero'} desde ${detalleMedio}?`,
         confirmLabel: 'Registrar',
         cancelLabel: 'Cancelar',
       })
@@ -307,6 +328,7 @@ export class GastosComponent implements OnInit {
         this.gastosService
           .registrar({
             tipoGastoId: raw.tipoGastoId!,
+            terceroId: raw.terceroId!,
             medioCajaId: varios ? positivas[0].medioCajaId : raw.medioCajaId!,
             monto: raw.monto,
             observacion: raw.observacion.trim() || undefined,

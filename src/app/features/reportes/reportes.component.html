@@ -46,7 +46,7 @@
 
     <div class="reportes__toolbar">
       <div class="reportes__filters">
-        @if (usaFechas()) {
+        @if (usaFechas() && subreporte() !== 'anticipos') {
           <label class="reportes__filter">
             <span>Desde</span>
             <input
@@ -100,6 +100,26 @@
             />
             Incluir anticipos ya aplicados
           </label>
+          @if (incluirAplicados()) {
+            <label class="reportes__filter">
+              <span>Desde</span>
+              <input
+                type="date"
+                [value]="desde()"
+                [max]="hasta()"
+                (change)="onDesdeChange($any($event.target).value)"
+              />
+            </label>
+            <label class="reportes__filter">
+              <span>Hasta</span>
+              <input
+                type="date"
+                [value]="hasta()"
+                [min]="desde()"
+                (change)="onHastaChange($any($event.target).value)"
+              />
+            </label>
+          }
         }
 
         @if (subreporte() === 'clientes' || subreporte() === 'proveedores' || subreporte() === 'hijos-recicladores' || subreporte() === 'sucursales') {
@@ -643,7 +663,8 @@
                   <th>Fecha</th>
                   <th>Tipo</th>
                   <th>Concepto</th>
-                  <th class="cell-num">Monto</th>
+                  <th class="cell-num">Ingresos</th>
+                  <th class="cell-num">Gastos</th>
                   <th>Medio</th>
                   <th>Referencia</th>
                   <th>Usuario</th>
@@ -665,7 +686,12 @@
                       </span>
                     </td>
                     <td>{{ conceptoMovimientoLabel(mov.concepto, mov.tipoAbonoNombre) }}</td>
-                    <td class="cell-num cell-primary">{{ formatCurrency(mov.monto) }}</td>
+                    <td class="cell-num cell-primary">
+                      {{ mov.tipo === 'INGRESO' ? formatCurrency(mov.monto) : '—' }}
+                    </td>
+                    <td class="cell-num cell-primary">
+                      {{ mov.tipo === 'EGRESO' ? formatCurrency(mov.monto) : '—' }}
+                    </td>
                     <td class="cell-secondary">{{ texto(mov.medioCajaNombre) }}</td>
                     <td class="cell-secondary">
                       {{ referenciaMovimientoLabel(mov.referenciaTipo, mov.referenciaId) }}
@@ -675,7 +701,7 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="9" class="cell-empty">
+                    <td colspan="10" class="cell-empty">
                       No hay movimientos de caja en el rango seleccionado.
                     </td>
                   </tr>
@@ -691,6 +717,8 @@
                   <th>ID caja</th>
                   <th>Fecha</th>
                   <th>Tipo de gasto</th>
+                  <th>NIT</th>
+                  <th>Tercero</th>
                   <th>Medio</th>
                   <th class="cell-num">Monto</th>
                   <th>Usuario</th>
@@ -704,6 +732,8 @@
                     <td class="cell-mono">{{ gasto.cajaId }}</td>
                     <td class="cell-secondary">{{ gasto.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ texto(gasto.tipoGastoNombre) }}</td>
+                    <td class="cell-mono">{{ texto(gasto.terceroIdentificacion) }}</td>
+                    <td>{{ texto(gasto.terceroNombre) }}</td>
                     <td class="cell-secondary">{{ texto(gasto.medioCajaNombre) }}</td>
                     <td class="cell-num cell-primary">{{ formatCurrency(gasto.monto) }}</td>
                     <td class="cell-secondary">{{ texto(gasto.usuarioRegistro) }}</td>
@@ -711,7 +741,7 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="8" class="cell-empty">No hay gastos en el rango seleccionado.</td>
+                    <td colspan="10" class="cell-empty">No hay gastos en el rango seleccionado.</td>
                   </tr>
                 }
               </tbody>
@@ -766,7 +796,7 @@
                       {{
                         incluirAplicados()
                           ? 'No hay anticipos en el rango seleccionado.'
-                          : 'No hay anticipos pendientes en el rango seleccionado.'
+                          : 'No hay anticipos pendientes.'
                       }}
                     </td>
                   </tr>

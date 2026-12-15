@@ -119,6 +119,12 @@ export const routes: Routes = [
       { path: 'aliados', canActivate: [adminDireccion], loadComponent: loadInicio },
       { path: 'perfil', canActivate: [adminDireccion], loadComponent: loadInicio },
       {
+        path: 'terceros',
+        canActivate: [adminDireccion],
+        loadComponent: () =>
+          import('./features/terceros/terceros.component').then((m) => m.TercerosComponent),
+      },
+      {
         path: 'usuarios',
         canActivate: [adminDireccion],
         loadComponent: () =>
