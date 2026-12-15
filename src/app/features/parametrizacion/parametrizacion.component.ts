@@ -47,7 +47,7 @@ export class ParametrizacionComponent {
     {
       id: 'empaque',
       titulo: 'Tipos de empaque',
-      descripcion: 'Empaques, tara y catálogo usado en compras, ventas y control de saldos.',
+      descripcion: 'Catalogo de empaques usado en compras y ventas.',
     },
     {
       id: 'gasto',
@@ -72,7 +72,7 @@ export class ParametrizacionComponent {
     {
       id: 'cierre-mes',
       titulo: 'Cierre de mes',
-      descripcion: 'Día sugerido para revisar inventario. El cierre se puede ejecutar en cualquier momento.',
+      descripcion: 'Día sugerido para revisar inventario.',
     },
     {
       id: 'iva',
@@ -82,7 +82,7 @@ export class ParametrizacionComponent {
     {
       id: 'siigo',
       titulo: 'Siigo Nube',
-      descripcion: 'Activación, catálogos y egresos de Siigo. Usuario y clave van en el servidor.',
+      descripcion: 'Activación, catálogos y egresos de Siigo.',
     },
   ];
 

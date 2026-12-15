@@ -667,8 +667,6 @@
                   <th class="cell-num">Gastos</th>
                   <th>Medio</th>
                   <th>Referencia</th>
-                  <th>NIT</th>
-                  <th>Nombre tercero</th>
                   <th>Usuario</th>
                   <th>Observación</th>
                 </tr>
@@ -698,16 +696,12 @@
                     <td class="cell-secondary">
                       {{ referenciaMovimientoLabel(mov.referenciaTipo, mov.referenciaId) }}
                     </td>
-                    <td class="cell-mono">
-                      {{ mov.concepto === 'GASTO' ? texto(mov.terceroIdentificacion) : '—' }}
-                    </td>
-                    <td>{{ mov.concepto === 'GASTO' ? texto(mov.terceroNombre) : '—' }}</td>
                     <td class="cell-secondary">{{ texto(mov.usuarioRegistro) }}</td>
                     <td class="cell-secondary">{{ texto(mov.observacion) }}</td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="12" class="cell-empty">
+                    <td colspan="10" class="cell-empty">
                       No hay movimientos de caja en el rango seleccionado.
                     </td>
                   </tr>
