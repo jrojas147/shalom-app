@@ -21,20 +21,6 @@
   text-align: left;
   cursor: pointer;
 
-  &__numero {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-full);
-    border: 1px solid var(--rp-border);
-    font-family: var(--font-headline);
-    font-size: 0.8125rem;
-    font-weight: 700;
-  }
-
   &__texto {
     display: flex;
     flex-direction: column;
@@ -56,12 +42,6 @@
     background: var(--rp-primary);
     border-color: var(--rp-primary);
     color: var(--rp-on-primary);
-
-    .terceros-step__numero {
-      border-color: var(--rp-on-primary);
-      background: var(--rp-on-primary);
-      color: var(--rp-primary);
-    }
   }
 }
 

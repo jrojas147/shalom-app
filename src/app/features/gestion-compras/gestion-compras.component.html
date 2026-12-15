@@ -22,7 +22,6 @@
       [attr.aria-current]="vista() === 'pendientes' ? 'step' : null"
       (click)="verPendientes()"
     >
-      <span class="gestion-compras-step__numero">1</span>
       <span class="gestion-compras-step__texto">
         <strong>Pendientes</strong>
         <small>Pre-compras por confirmar</small>
@@ -35,7 +34,6 @@
       [attr.aria-current]="vista() === 'historial' ? 'step' : null"
       (click)="verHistorial()"
     >
-      <span class="gestion-compras-step__numero">2</span>
       <span class="gestion-compras-step__texto">
         <strong>Historial</strong>
         <small>Compras confirmadas</small>
@@ -290,7 +288,6 @@
         [attr.aria-current]="paso() === 'detalle' ? 'step' : null"
         (click)="irAPaso('detalle')"
       >
-        <span class="gestion-compras-step__numero">1</span>
         <span class="gestion-compras-step__texto">
           <strong>Detalle</strong>
           <small>Productos y confirmación</small>
@@ -303,7 +300,6 @@
         [attr.aria-current]="paso() === 'historial' ? 'step' : null"
         (click)="irAPaso('historial')"
       >
-        <span class="gestion-compras-step__numero">2</span>
         <span class="gestion-compras-step__texto">
           <strong>Historial</strong>
           <small>Compras confirmadas</small>
