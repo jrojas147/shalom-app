@@ -1,0 +1,223 @@
+<nav class="terceros-steps" aria-label="Pasos de terceros">
+  <button
+    type="button"
+    class="terceros-step"
+    [class.active]="paso() === 'tercero'"
+    [attr.aria-current]="paso() === 'tercero' ? 'step' : null"
+    (click)="setPaso('tercero')"
+  >
+    <span class="terceros-step__numero">1</span>
+    <span class="terceros-step__texto">
+      <strong>Tercero</strong>
+      <small>NIT y razón social del gasto</small>
+    </span>
+  </button>
+  <button
+    type="button"
+    class="terceros-step"
+    [class.active]="paso() === 'tipo'"
+    [attr.aria-current]="paso() === 'tipo' ? 'step' : null"
+    (click)="setPaso('tipo')"
+  >
+    <span class="terceros-step__numero">2</span>
+    <span class="terceros-step__texto">
+      <strong>Tipo</strong>
+      <small>Clasificación del tercero</small>
+    </span>
+  </button>
+</nav>
+
+@if (error()) {
+  <div class="rp-alert rp-alert--error">{{ error() }}</div>
+}
+
+@if (paso() === 'tipo') {
+<section class="rp-panel terceros-config">
+  <h2 class="terceros-config__heading">Tipo de tercero</h2>
+  <p class="terceros-config__desc">
+    Clasificación del tercero. Es opcional al crear el tercero. Eliminar lo inactiva.
+  </p>
+
+  <form class="param-block__add-row terceros-config__tipo" [formGroup]="tipoForm" (ngSubmit)="saveTipo()">
+    <input
+      type="text"
+      formControlName="nombre"
+      placeholder="Nombre del tipo"
+      maxlength="100"
+      aria-label="Tipo de tercero"
+    />
+    <button type="submit" class="rp-btn rp-btn--primary" [disabled]="savingTipo()">
+      {{ savingTipo() ? 'Guardando...' : editingTipoId() ? 'Guardar tipo' : 'Agregar tipo' }}
+    </button>
+    @if (editingTipoId()) {
+      <button type="button" class="rp-btn rp-btn--ghost" (click)="cancelTipo()">Cancelar</button>
+    }
+  </form>
+
+  <ul class="param-block__list">
+    @for (tipo of tipos(); track tipo.id) {
+      <li class="param-block__item">
+        <span class="param-block__item-text">
+          <strong>{{ tipo.nombre }}</strong>
+        </span>
+        <span class="param-block__item-actions">
+          <button type="button" class="param-block__icon-btn" title="Editar" (click)="startEditTipo(tipo)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 20h4l10.5-10.5a1.5 1.5 0 0 0-4-4L4 16v4z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+              <path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="1.75" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="param-block__icon-btn param-block__icon-btn--danger"
+            title="Eliminar"
+            (click)="deleteTipo(tipo)"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+            </svg>
+          </button>
+        </span>
+      </li>
+    } @empty {
+      <li class="rp-empty">No hay tipos de tercero</li>
+    }
+  </ul>
+</section>
+} @else {
+<section class="rp-panel terceros-config">
+  <div class="terceros-config__toolbar">
+    <div>
+      <h2 class="terceros-config__heading">Terceros</h2>
+      <p class="terceros-config__desc">NIT y razón social son obligatorios. Eliminar inactiva el tercero.</p>
+    </div>
+    <button type="button" class="rp-btn rp-btn--primary" (click)="openNuevo()">+ Nuevo tercero</button>
+  </div>
+
+  @if (loading()) {
+    <p class="rp-loading">Cargando terceros...</p>
+  } @else {
+    <div class="terceros-config__tabla">
+      <table class="rp-table">
+        <thead>
+          <tr>
+            <th>NIT</th>
+            <th>Razón social</th>
+            <th>Tipo</th>
+            <th>Municipio</th>
+            <th>Creación</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tercero of terceros(); track tercero.id) {
+            <tr>
+              <td class="cell-mono">{{ tercero.nit }}</td>
+              <td class="cell-primary">{{ tercero.razonSocial }}</td>
+              <td class="cell-secondary">{{ tercero.tipoTerceroNombre || '—' }}</td>
+              <td class="cell-secondary">
+                {{ tercero.municipioNombre || '—' }}
+                @if (tercero.departamentoNombre) {
+                  <span class="terceros-config__depto">{{ tercero.departamentoNombre }}</span>
+                }
+              </td>
+              <td class="cell-secondary">
+                {{ tercero.createdAt | date: 'dd/MM/yyyy' }}
+                <span class="terceros-config__depto">{{ tercero.usuarioCreacionNombre || '—' }}</span>
+              </td>
+              <td class="terceros-config__acciones">
+                <button type="button" class="param-block__icon-btn" title="Editar" (click)="startEdit(tercero)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 20h4l10.5-10.5a1.5 1.5 0 0 0-4-4L4 16v4z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+                    <path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="1.75" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="param-block__icon-btn param-block__icon-btn--danger"
+                  title="Eliminar"
+                  (click)="deleteTercero(tercero)"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="rp-empty">No hay terceros registrados</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+}
+
+@if (modalAbierto()) {
+  <app-rp-modal
+    [title]="editingId() ? 'Editar tercero' : 'Nuevo tercero'"
+    [wide]="true"
+    (closed)="cancelEdit()"
+  >
+    @if (modalError()) {
+      <div class="rp-alert rp-alert--error">{{ modalError() }}</div>
+    }
+
+    <form class="rp-form-grid terceros-config__form" [formGroup]="form" (ngSubmit)="save()">
+      <div class="rp-field">
+        <label for="tercero-nit">NIT</label>
+        <input id="tercero-nit" type="text" formControlName="nit" maxlength="20" inputmode="numeric" />
+      </div>
+      <div class="rp-field">
+        <label for="tercero-razon">Razón social</label>
+        <input id="tercero-razon" type="text" formControlName="razonSocial" maxlength="200" />
+      </div>
+      <div class="rp-field">
+        <label for="tercero-tipo">Tipo</label>
+        <select id="tercero-tipo" formControlName="tipoTerceroId">
+          <option [ngValue]="null">Sin tipo</option>
+          @for (tipo of tipos(); track tipo.id) {
+            <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="rp-field">
+        <label for="tercero-direccion">Dirección</label>
+        <input id="tercero-direccion" type="text" formControlName="direccion" maxlength="200" />
+      </div>
+      <div class="rp-field">
+        <label for="tercero-departamento">Departamento</label>
+        <select id="tercero-departamento" formControlName="departamentoId" (change)="onDepartamentoChange()">
+          <option [ngValue]="null">Seleccione</option>
+          @for (departamento of departamentos(); track departamento.id) {
+            <option [ngValue]="departamento.id">{{ departamento.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="rp-field">
+        <label for="tercero-municipio">Municipio</label>
+        <select id="tercero-municipio" formControlName="municipioId">
+          <option [ngValue]="null">Seleccione</option>
+          @for (municipio of municipios(); track municipio.id) {
+            <option [ngValue]="municipio.id">{{ municipio.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="rp-field terceros-config__observacion">
+        <label for="tercero-observacion">Observación</label>
+        <input id="tercero-observacion" type="text" formControlName="observacion" maxlength="500" />
+      </div>
+      <div class="rp-form-actions terceros-config__acciones-form">
+        <button type="button" class="rp-btn rp-btn--secondary" [disabled]="saving()" (click)="cancelEdit()">
+          Cancelar
+        </button>
+        <button type="submit" class="rp-btn rp-btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : editingId() ? 'Guardar' : 'Registrar' }}
+        </button>
+      </div>
+    </form>
+  </app-rp-modal>
+}

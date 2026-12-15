@@ -54,7 +54,7 @@
       <input
         type="search"
         class="gastos__search"
-        placeholder="Buscar por tipo, medio, usuario u observación..."
+        placeholder="Buscar por tipo, tercero, medio, usuario u observación..."
         [value]="busqueda()"
         (input)="onBusquedaChange($any($event.target).value)"
       />
@@ -130,6 +130,19 @@
               <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
             }
           </select>
+        </div>
+
+        <div class="rp-field">
+          <label for="terceroId">Tercero</label>
+          <select id="terceroId" formControlName="terceroId">
+            <option [ngValue]="null">Seleccione el tercero</option>
+            @for (tercero of terceros(); track tercero.id) {
+              <option [ngValue]="tercero.id">{{ tercero.razonSocial }} — {{ tercero.nit }}</option>
+            }
+          </select>
+          @if (!terceros().length) {
+            <p class="rp-hint">No hay terceros activos. Créelos en Parametrización → Terceros.</p>
+          }
         </div>
 
         <div class="rp-field">
