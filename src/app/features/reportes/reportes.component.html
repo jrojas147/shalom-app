@@ -663,9 +663,12 @@
                   <th>Fecha</th>
                   <th>Tipo</th>
                   <th>Concepto</th>
-                  <th class="cell-num">Monto</th>
+                  <th class="cell-num">Ingresos</th>
+                  <th class="cell-num">Gastos</th>
                   <th>Medio</th>
                   <th>Referencia</th>
+                  <th>NIT</th>
+                  <th>Nombre tercero</th>
                   <th>Usuario</th>
                   <th>Observación</th>
                 </tr>
@@ -685,17 +688,26 @@
                       </span>
                     </td>
                     <td>{{ conceptoMovimientoLabel(mov.concepto, mov.tipoAbonoNombre) }}</td>
-                    <td class="cell-num cell-primary">{{ formatCurrency(mov.monto) }}</td>
+                    <td class="cell-num cell-primary">
+                      {{ mov.tipo === 'INGRESO' ? formatCurrency(mov.monto) : '—' }}
+                    </td>
+                    <td class="cell-num cell-primary">
+                      {{ mov.tipo === 'EGRESO' ? formatCurrency(mov.monto) : '—' }}
+                    </td>
                     <td class="cell-secondary">{{ texto(mov.medioCajaNombre) }}</td>
                     <td class="cell-secondary">
                       {{ referenciaMovimientoLabel(mov.referenciaTipo, mov.referenciaId) }}
                     </td>
+                    <td class="cell-mono">
+                      {{ mov.concepto === 'GASTO' ? texto(mov.terceroIdentificacion) : '—' }}
+                    </td>
+                    <td>{{ mov.concepto === 'GASTO' ? texto(mov.terceroNombre) : '—' }}</td>
                     <td class="cell-secondary">{{ texto(mov.usuarioRegistro) }}</td>
                     <td class="cell-secondary">{{ texto(mov.observacion) }}</td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="9" class="cell-empty">
+                    <td colspan="12" class="cell-empty">
                       No hay movimientos de caja en el rango seleccionado.
                     </td>
                   </tr>

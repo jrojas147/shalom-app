@@ -245,6 +245,12 @@ export class CajaComponent implements OnInit {
       return;
     }
 
+    const observacion = this.observacionAbono().trim();
+    if (!observacion) {
+      this.error.set('La observación del ingreso es obligatoria.');
+      return;
+    }
+
     this.saving.set(true);
     this.error.set(null);
     this.mensaje.set(null);
@@ -254,7 +260,7 @@ export class CajaComponent implements OnInit {
         monto: this.montoAbono(),
         tipoAbonoId,
         medioCajaId: this.medioAbonoId() ?? undefined,
-        observacion: this.observacionAbono().trim() || undefined,
+        observacion,
       })
       .subscribe({
         next: (data) => {

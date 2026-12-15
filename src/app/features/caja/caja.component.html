@@ -117,20 +117,21 @@
               />
             </label>
             <label>
-              <span>Observación</span>
+              <span>Observación <em>(obligatoria)</em></span>
               <input
                 type="text"
                 maxlength="500"
+                required
                 [ngModel]="observacionAbono()"
                 (ngModelChange)="onObservacionAbonoChange($event)"
-                placeholder="Motivo del abono"
+                placeholder="Motivo del ingreso"
               />
             </label>
             <div class="caja__form-actions">
               <button
                 type="button"
                 class="rp-btn rp-btn--primary"
-                [disabled]="saving() || montoAbono() <= 0 || !tipoAbonoId()"
+                [disabled]="saving() || montoAbono() <= 0 || !tipoAbonoId() || !observacionAbono().trim()"
                 (click)="registrarAbono()"
               >
                 {{ saving() ? 'Registrando...' : 'Registrar abono' }}
