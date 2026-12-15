@@ -19,7 +19,9 @@ export type NavIconName =
   | 'usuarios'
   | 'reportes'
   | 'parametrizacion'
-  | 'perfil';
+  | 'perfil'
+  | 'mas'
+  | 'menos';
 
 @Component({
   selector: 'app-nav-icon',
@@ -212,6 +214,12 @@ export type NavIconName =
             stroke-width="1.8"
             stroke-linecap="round"
           />
+        }
+        @case ('mas') {
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        }
+        @case ('menos') {
+          <path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
         }
         @case ('perfil') {
           <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />

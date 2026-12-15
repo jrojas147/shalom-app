@@ -69,6 +69,9 @@ export class ComprasComponent implements OnInit {
   readonly empaqueSinNombre = EMPAQUE_SIN_NOMBRE;
   readonly esSinEmpaque = esSinEmpaque;
 
+  private lineaSeq = 0;
+  private clicProducto: { productoId: number; yaEstaba: boolean; en: number } | null = null;
+
   readonly productos = signal<Producto[]>([]);
   readonly codigosCiiu = signal<CodigoCiiu[]>([]);
   readonly tiposEmpaque = signal<TipoEmpaque[]>([]);
@@ -173,20 +176,33 @@ export class ComprasComponent implements OnInit {
     this.codigoCiiuFiltro.set(value);
   }
 
-  agregarProducto(producto: Producto): void {
-    const existente = this.items().find((i) => i.productoId === producto.id);
-    if (existente) {
-      if (productoEsUnidad(producto)) {
-        this.ajustarUnidades(producto.id, 1);
-      } else if (this.permiteManual()) {
-        this.ajustarPeso(producto.id, 0.5);
+  onProductoClick(producto: Producto): void {
+    const ahora = Date.now();
+    const previo = this.clicProducto;
+    const esSegundoClic =
+      previo != null && previo.productoId === producto.id && ahora - previo.en < 400;
+
+    if (esSegundoClic) {
+      this.clicProducto = null;
+      if (previo.yaEstaba) {
+        this.agregarProducto(producto);
       }
-      this.mostrarDetalleEnMovil();
       return;
     }
 
+    const yaEstaba = this.items().some((item) => item.productoId === producto.id);
+    this.clicProducto = { productoId: producto.id, yaEstaba, en: ahora };
+    if (yaEstaba) {
+      this.mostrarDetalleEnMovil();
+      return;
+    }
+    this.agregarProducto(producto);
+  }
+
+  agregarProducto(producto: Producto): void {
     const empaque = this.empaquePorDefecto();
     const nuevo: CompraDetalleItem = {
+      lineaId: this.nuevaLineaId(),
       productoId: producto.id,
       producto,
       pesoKg: 0.5,
@@ -194,16 +210,17 @@ export class ComprasComponent implements OnInit {
       unidades: productoEsUnidad(producto) ? 1 : undefined,
       cantidadEmpaques: esSinEmpaque(empaque) ? 0 : 1,
     };
-    this.items.update((list) => [...list, nuevo]);
+    this.items.update((list) => [nuevo, ...list]);
     this.mensaje.set(null);
     this.error.set(null);
     this.mostrarDetalleEnMovil();
   }
 
-  ajustarUnidades(productoId: number, delta: number): void {
+  ajustarUnidades(lineaId: number | undefined, delta: number): void {
+    if (lineaId == null) return;
     this.items.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId || !productoEsUnidad(item.producto)) {
+        if (item.lineaId !== lineaId || !productoEsUnidad(item.producto)) {
           return item;
         }
         return { ...item, unidades: Math.max(1, unidadesItem(item.unidades) + delta) };
@@ -211,12 +228,13 @@ export class ComprasComponent implements OnInit {
     );
   }
 
-  onUnidadesInput(productoId: number, value: string): void {
+  onUnidadesInput(lineaId: number | undefined, value: string): void {
+    if (lineaId == null) return;
     const parsed = parseInt(value.replace(/\D/g, ''), 10);
     if (Number.isNaN(parsed)) return;
     this.items.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId || !productoEsUnidad(item.producto)) {
+        if (item.lineaId !== lineaId || !productoEsUnidad(item.producto)) {
           return item;
         }
         return { ...item, unidades: Math.max(1, parsed) };
@@ -224,39 +242,39 @@ export class ComprasComponent implements OnInit {
     );
   }
 
-  ajustarPeso(productoId: number, delta: number): void {
-    if (!this.permiteManual()) {
+  ajustarPeso(lineaId: number | undefined, delta: number): void {
+    if (lineaId == null || !this.permiteManual()) {
       return;
     }
     this.items.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         const peso = Math.max(0.5, Math.round((item.pesoKg + delta) * 2) / 2);
         return { ...item, pesoKg: peso };
       })
     );
   }
 
-  onPesoInput(productoId: number, value: string): void {
-    if (!this.permiteManual()) {
+  onPesoInput(lineaId: number | undefined, value: string): void {
+    if (lineaId == null || !this.permiteManual()) {
       return;
     }
     const parsed = parseFloat(value.replace(',', '.'));
     if (Number.isNaN(parsed)) return;
     this.items.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         return { ...item, pesoKg: Math.max(0.001, parsed) };
       })
     );
   }
 
-  detectarPeso(productoId: number): void {
-    if (!this.permiteBascula() || this.leyendoPesoId() != null) {
+  detectarPeso(lineaId: number | undefined): void {
+    if (lineaId == null || !this.permiteBascula() || this.leyendoPesoId() != null) {
       return;
     }
 
-    this.leyendoPesoId.set(productoId);
+    this.leyendoPesoId.set(lineaId);
     this.error.set(null);
     this.mensaje.set(null);
 
@@ -268,7 +286,7 @@ export class ComprasComponent implements OnInit {
           this.error.set('La báscula devolvió un peso inválido.');
           return;
         }
-        if (this.aplicarPesoProductoKg(productoId, kg)) {
+        if (this.aplicarPesoProductoKg(lineaId, kg)) {
           this.mensaje.set(
             `Peso detectado: ${this.formatPeso(kg)} KG (${lectura.gramos} g)`
           );
@@ -281,24 +299,23 @@ export class ComprasComponent implements OnInit {
     });
   }
 
-  private aplicarPesoProductoKg(productoId: number, kg: number): boolean {
-    const actual = this.items().find((i) => i.productoId === productoId);
+  private aplicarPesoProductoKg(lineaId: number, kg: number): boolean {
+    const actual = this.items().find((i) => i.lineaId === lineaId);
     if (!actual) return false;
 
     const neto = Math.max(0.001, Math.round(kg * 1000) / 1000);
     this.error.set(null);
     this.items.update((list) =>
-      list.map((item) =>
-        item.productoId === productoId ? { ...item, pesoKg: neto } : item
-      )
+      list.map((item) => (item.lineaId === lineaId ? { ...item, pesoKg: neto } : item))
     );
     return true;
   }
 
-  setEmpaque(productoId: number, empaque: EmpaqueTipo): void {
+  setEmpaque(lineaId: number | undefined, empaque: EmpaqueTipo): void {
+    if (lineaId == null) return;
     this.items.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         const sin = esSinEmpaque(empaque);
         return {
           ...item,
@@ -309,19 +326,21 @@ export class ComprasComponent implements OnInit {
     );
   }
 
-  setCantidadEmpaques(productoId: number, value: string | number): void {
+  setCantidadEmpaques(lineaId: number | undefined, value: string | number): void {
+    if (lineaId == null) return;
     const parsed = parseInt(String(value).replace(/\D/g, ''), 10);
     if (Number.isNaN(parsed)) return;
     this.items.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         return { ...item, cantidadEmpaques: Math.max(0, parsed) };
       })
     );
   }
 
-  eliminarItem(productoId: number): void {
-    this.items.update((list) => list.filter((i) => i.productoId !== productoId));
+  eliminarItem(lineaId: number | undefined): void {
+    if (lineaId == null) return;
+    this.items.update((list) => list.filter((i) => i.lineaId !== lineaId));
   }
 
   abrirDetalleMovil(): void {
@@ -409,6 +428,43 @@ export class ComprasComponent implements OnInit {
     return EMPAQUE_SIN_NOMBRE;
   }
 
+  private nuevaLineaId(): number {
+    this.lineaSeq += 1;
+    return this.lineaSeq;
+  }
+
+  /** Une las líneas del mismo producto y empaque. Esa suma es la pre-compra que valida Compras. */
+  private consolidarItems(items: CompraDetalleItem[]): CompraDetalleItem[] {
+    const grupos = new Map<string, CompraDetalleItem>();
+    for (const item of items) {
+      const key = `${item.productoId}::${item.empaque}`;
+      const previo = grupos.get(key);
+      const peso = this.pesoNetoItem(item);
+      const unidades = productoEsUnidad(item.producto) ? unidadesItem(item.unidades) : undefined;
+      const cantidadEmpaques = esSinEmpaque(item.empaque)
+        ? 0
+        : Math.max(0, Number(item.cantidadEmpaques) || 0);
+      if (!previo) {
+        grupos.set(key, {
+          ...item,
+          producto: { ...item.producto },
+          pesoKg: Math.round(peso * 1000) / 1000,
+          unidades,
+          cantidadEmpaques,
+        });
+        continue;
+      }
+      grupos.set(key, {
+        ...previo,
+        pesoKg: Math.round((previo.pesoKg + peso) * 1000) / 1000,
+        unidades:
+          unidades == null ? previo.unidades : unidadesItem(previo.unidades) + unidades,
+        cantidadEmpaques: (previo.cantidadEmpaques ?? 0) + cantidadEmpaques,
+      });
+    }
+    return [...grupos.values()];
+  }
+
   productoIcono(): string {
     return '📦';
   }
@@ -429,12 +485,9 @@ export class ComprasComponent implements OnInit {
     this.error.set(null);
 
     const proveedorSnapshot = { ...proveedor };
-    const itemsSnapshot = this.items().map((item) => ({
-      ...item,
-      producto: { ...item.producto },
-    }));
-    const totalSnapshot = this.subtotal();
-    const pesoSnapshot = this.pesoNetoTotal();
+    const itemsSnapshot = this.consolidarItems(this.items());
+    const totalSnapshot = itemsSnapshot.reduce((sum, item) => sum + this.itemTotal(item), 0);
+    const pesoSnapshot = itemsSnapshot.reduce((sum, item) => sum + this.pesoNetoItem(item), 0);
 
     this.comprasService
       .registrarPreCompra({

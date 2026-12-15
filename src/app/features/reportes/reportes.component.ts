@@ -140,7 +140,7 @@ const GRUPOS: GrupoInfo[] = [
       {
         id: 'anticipos',
         titulo: 'Anticipos',
-        descripcion: 'Anticipos con saldo, también si solo se usó una parte en el rango.',
+        descripcion: 'Pendientes de todos los periodos. Con los ya aplicados, consulta y descarga por rango de fechas.',
       },
     ],
   },
@@ -195,7 +195,7 @@ export class ReportesComponent implements OnInit {
       this.subreportesActuales()[0]
   );
 
-  readonly desde = signal(primerDiaMesIso());
+  readonly desde = signal(haceDiasIso(4));
   readonly hasta = signal(hoyIso());
   readonly estadoCompra = signal<ReporteCompraEstado | null>('CONFIRMADA');
   readonly tipoProveedor = signal<TipoProveedor | null>(null);
@@ -429,7 +429,7 @@ export class ReportesComponent implements OnInit {
       case 'anticipos':
         this.suscribir(
           cargaId,
-          this.reportesService.getAnticipos(rango!, this.incluirAplicados()),
+          this.reportesService.getAnticipos(this.incluirAplicados(), rango),
           (data) => this.anticipos.set(data)
         );
         break;
@@ -499,8 +499,10 @@ export class ReportesComponent implements OnInit {
         nombre = `reporte-gastos_${rango!.desde}_${rango!.hasta}.xlsx`;
         break;
       case 'anticipos':
-        descarga$ = this.reportesService.exportarAnticipos(rango!, this.incluirAplicados());
-        nombre = `reporte-anticipos_${rango!.desde}_${rango!.hasta}.xlsx`;
+        descarga$ = this.reportesService.exportarAnticipos(this.incluirAplicados(), rango);
+        nombre = rango
+          ? `reporte-anticipos_${rango.desde}_${rango.hasta}.xlsx`
+          : 'reporte-anticipos.xlsx';
         break;
       case 'movimientos-productos':
         descarga$ = this.reportesService.exportarMovimientosProductos(rango!);
@@ -532,6 +534,9 @@ export class ReportesComponent implements OnInit {
   }
 
   usaFechas(paso: SubreporteId = this.subreporte()): boolean {
+    if (paso === 'anticipos') {
+      return this.incluirAplicados();
+    }
     return (
       paso === 'compras' ||
       paso === 'retribuciones' ||
@@ -539,7 +544,6 @@ export class ReportesComponent implements OnInit {
       paso === 'cajas' ||
       paso === 'movimientos' ||
       paso === 'gastos' ||
-      paso === 'anticipos' ||
       paso === 'movimientos-productos'
     );
   }
@@ -711,9 +715,10 @@ function hoyIso(): string {
   return toIsoLocal(new Date());
 }
 
-function primerDiaMesIso(): string {
-  const hoy = new Date();
-  return toIsoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+function haceDiasIso(dias: number): string {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() - dias);
+  return toIsoLocal(fecha);
 }
 
 function toIsoLocal(date: Date): string {

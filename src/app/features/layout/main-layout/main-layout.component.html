@@ -10,21 +10,59 @@
     </div>
 
     <nav class="sidebar-nav" aria-label="Navegación principal" (scroll)="onNavScroll()">
-      @for (item of navItems(); track item.route) {
-        <a
-          [routerLink]="item.route"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          [class.nav-revealed]="revealedRoute() === item.route"
-          [attr.aria-label]="item.label"
-          [attr.title]="compactNav() ? item.label : null"
-          (click)="onNavClick($event, item)"
-        >
-          <span class="nav-icon">
-            <app-nav-icon [name]="item.icon" />
-          </span>
-          <span class="nav-label">{{ item.label }}</span>
-        </a>
+      @for (item of navItems(); track item.label) {
+        @if (item.separatorBefore) {
+          <hr class="nav-separator" />
+        }
+        @if (item.children?.length) {
+          <div class="nav-group" [class.nav-group--open]="grupoAbierto() === item.label">
+            <button
+              type="button"
+              class="nav-group__toggle"
+              [attr.aria-expanded]="grupoAbierto() === item.label"
+              [attr.aria-label]="item.label"
+              [attr.title]="compactNav() ? item.label : null"
+              (click)="alternarGrupo($event, item)"
+            >
+              <span class="nav-icon">
+                <app-nav-icon [name]="grupoAbierto() === item.label ? 'menos' : 'mas'" />
+              </span>
+              <span class="nav-label">{{ item.label }}</span>
+            </button>
+            @if (grupoAbierto() === item.label && !compactNav()) {
+              <div class="nav-group__children">
+                @for (child of item.children; track child.route) {
+                  <a
+                    [routerLink]="child.route"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    [attr.aria-label]="child.label"
+                  >
+                    <span class="nav-icon">
+                      <app-nav-icon [name]="child.icon" />
+                    </span>
+                    <span class="nav-label">{{ child.label }}</span>
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [class.nav-revealed]="revealedRoute() === item.route"
+            [attr.aria-label]="item.label"
+            [attr.title]="compactNav() ? item.label : null"
+            (click)="onNavClick($event, item)"
+          >
+            <span class="nav-icon">
+              <app-nav-icon [name]="item.icon" />
+            </span>
+            <span class="nav-label">{{ item.label }}</span>
+          </a>
+        }
       }
     </nav>
 
@@ -38,6 +76,14 @@
       </div>
     }
   </aside>
+
+  @if (compactNav() && grupoAbierto() && grupoFlyout(); as flyout) {
+    <div class="nav-group-flyout" [style.top.px]="flyout.top" [style.left.px]="flyout.left">
+      @for (child of hijosAbiertos(); track child.route) {
+        <a [routerLink]="child.route" (click)="cerrarGrupo()">{{ child.label }}</a>
+      }
+    </div>
+  }
 
   @if (compactNav() && revealedLabel(); as label) {
     <div

@@ -426,10 +426,11 @@ export class GestionComprasComponent implements OnInit {
     });
   }
 
-  ajustarUnidades(productoId: number, delta: number): void {
+  ajustarUnidades(lineaId: number | undefined, delta: number): void {
+    if (lineaId == null) return;
     this.itemsEdit.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId || !productoEsUnidad(item.producto)) {
+        if (item.lineaId !== lineaId || !productoEsUnidad(item.producto)) {
           return item;
         }
         return { ...item, unidades: Math.max(1, unidadesItem(item.unidades) + delta) };
@@ -437,12 +438,13 @@ export class GestionComprasComponent implements OnInit {
     );
   }
 
-  onUnidadesInput(productoId: number, value: string): void {
+  onUnidadesInput(lineaId: number | undefined, value: string): void {
+    if (lineaId == null) return;
     const parsed = parseInt(value.replace(/\D/g, ''), 10);
     if (Number.isNaN(parsed)) return;
     this.itemsEdit.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId || !productoEsUnidad(item.producto)) {
+        if (item.lineaId !== lineaId || !productoEsUnidad(item.producto)) {
           return item;
         }
         return { ...item, unidades: Math.max(1, parsed) };
@@ -450,39 +452,39 @@ export class GestionComprasComponent implements OnInit {
     );
   }
 
-  ajustarPeso(productoId: number, delta: number): void {
-    if (!this.permiteManual()) {
+  ajustarPeso(lineaId: number | undefined, delta: number): void {
+    if (lineaId == null || !this.permiteManual()) {
       return;
     }
     this.itemsEdit.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         const peso = Math.max(0.5, Math.round((item.pesoKg + delta) * 2) / 2);
         return { ...item, pesoKg: peso };
       })
     );
   }
 
-  onPesoInput(productoId: number, value: string): void {
-    if (!this.permiteManual()) {
+  onPesoInput(lineaId: number | undefined, value: string): void {
+    if (lineaId == null || !this.permiteManual()) {
       return;
     }
     const parsed = parseFloat(value.replace(',', '.'));
     if (Number.isNaN(parsed)) return;
     this.itemsEdit.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         return { ...item, pesoKg: Math.max(0.001, parsed) };
       })
     );
   }
 
-  detectarPeso(productoId: number): void {
-    if (!this.permiteBascula() || this.leyendoPesoId() != null) {
+  detectarPeso(lineaId: number | undefined): void {
+    if (lineaId == null || !this.permiteBascula() || this.leyendoPesoId() != null) {
       return;
     }
 
-    this.leyendoPesoId.set(productoId);
+    this.leyendoPesoId.set(lineaId);
     this.error.set(null);
     this.mensaje.set(null);
 
@@ -494,13 +496,11 @@ export class GestionComprasComponent implements OnInit {
           this.error.set('La báscula devolvió un peso inválido.');
           return;
         }
-        const actual = this.itemsEdit().find((i) => i.productoId === productoId);
+        const actual = this.itemsEdit().find((i) => i.lineaId === lineaId);
         if (!actual) return;
         const neto = Math.max(0.001, Math.round(kg * 1000) / 1000);
         this.itemsEdit.update((list) =>
-          list.map((item) =>
-            item.productoId === productoId ? { ...item, pesoKg: neto } : item
-          )
+          list.map((item) => (item.lineaId === lineaId ? { ...item, pesoKg: neto } : item))
         );
         this.mensaje.set(
           `Peso detectado: ${this.formatPeso(kg)} KG (${lectura.gramos} g)`
@@ -513,10 +513,11 @@ export class GestionComprasComponent implements OnInit {
     });
   }
 
-  setEmpaque(productoId: number, empaque: EmpaqueTipo): void {
+  setEmpaque(lineaId: number | undefined, empaque: EmpaqueTipo): void {
+    if (lineaId == null) return;
     this.itemsEdit.update((list) =>
       list.map((item) => {
-        if (item.productoId !== productoId) return item;
+        if (item.lineaId !== lineaId) return item;
         const sin = esSinEmpaque(empaque);
         return {
           ...item,
@@ -527,12 +528,13 @@ export class GestionComprasComponent implements OnInit {
     );
   }
 
-  setCantidadEmpaques(productoId: number, value: string | number): void {
+  setCantidadEmpaques(lineaId: number | undefined, value: string | number): void {
+    if (lineaId == null) return;
     const parsed = parseInt(String(value).replace(/\D/g, ''), 10);
     if (Number.isNaN(parsed)) return;
     this.itemsEdit.update((list) =>
       list.map((item) =>
-        item.productoId === productoId ? { ...item, cantidadEmpaques: Math.max(0, parsed) } : item
+        item.lineaId === lineaId ? { ...item, cantidadEmpaques: Math.max(0, parsed) } : item
       )
     );
   }
@@ -772,12 +774,13 @@ export class GestionComprasComponent implements OnInit {
   }
 
   private mapDetalleToItems(compra: Compra): CompraDetalleItem[] {
-    return compra.detalle.map((linea) => {
+    return compra.detalle.map((linea, index) => {
       const producto = this.productoDesdeLinea(linea);
       const raw = linea.empaque?.trim() ?? '';
       const empaque = esSinEmpaque(raw) ? EMPAQUE_SIN_NOMBRE : raw;
 
       return {
+        lineaId: linea.id ?? index + 1,
         productoId: linea.productoId,
         producto,
         pesoKg: Number(linea.pesoKg) || 0,

@@ -4,8 +4,10 @@ import { NavIconName } from './nav-icon/nav-icon.component';
 
 export interface NavMenuItem {
   label: string;
-  route: string;
+  route?: string;
   icon: NavIconName;
+  separatorBefore?: boolean;
+  children?: NavMenuItem[];
 }
 
 const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
@@ -16,16 +18,24 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
   { label: 'Cartera', route: '/app/cartera', icon: 'cartera' },
   { label: 'Retribución', route: '/app/liquidacion', icon: 'liquidacion' },
   { label: 'Gastos', route: '/app/gastos', icon: 'gastos' },
-  { label: 'Productos', route: '/app/productos', icon: 'productos' },
   { label: 'Inventario', route: '/app/inventario', icon: 'inventario' },
-  { label: 'Globos', route: '/app/empaques', icon: 'empaques' },
   { label: 'Translados', route: '/app/movimientos', icon: 'movimientos' },
   { label: 'Proveedores', route: '/app/proveedores', icon: 'proveedores' },
-  { label: 'Sucursales', route: '/app/sucursales', icon: 'sucursales' },
-  { label: 'Clientes', route: '/app/clientes', icon: 'clientes' },
   { label: 'Reportes', route: '/app/reportes', icon: 'reportes' },
-  { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
-  { label: 'Parametrizacion', route: '/app/parametrizacion', icon: 'parametrizacion' },
+  {
+    label: 'Parametrización',
+    icon: 'mas',
+    separatorBefore: true,
+    children: [
+      { label: 'Productos', route: '/app/productos', icon: 'productos' },
+      { label: 'Globos', route: '/app/empaques', icon: 'empaques' },
+      { label: 'Sucursales', route: '/app/sucursales', icon: 'sucursales' },
+      { label: 'Clientes', route: '/app/clientes', icon: 'clientes' },
+      { label: 'Terceros', route: '/app/terceros', icon: 'proveedores' },
+      { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
+    ],
+  },
+  { label: 'Configuración', route: '/app/parametrizacion', icon: 'parametrizacion' },
   //{ label: 'Perfil', route: '/app/perfil', icon: 'perfil' },
 ];
 

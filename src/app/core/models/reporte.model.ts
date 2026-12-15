@@ -180,6 +180,8 @@ export interface ReporteMovimientoCaja {
   tipo: ReporteCajaMovimientoTipo;
   concepto: ReporteCajaConcepto;
   monto: number;
+  terceroIdentificacion: string | null;
+  terceroNombre: string | null;
   medioCajaNombre: string | null;
   tipoAbonoNombre: string | null;
   referenciaTipo: string | null;
@@ -212,6 +214,8 @@ export interface ReporteGasto {
   cajaId: number;
   createdAt: string;
   tipoGastoNombre: string | null;
+  terceroIdentificacion: string | null;
+  terceroNombre: string | null;
   medioCajaNombre: string | null;
   monto: number;
   usuarioRegistro: string | null;

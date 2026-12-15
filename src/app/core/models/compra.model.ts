@@ -4,6 +4,8 @@ import { Producto } from './producto.model';
 export type EmpaqueTipo = string;
 
 export interface CompraDetalleItem {
+  /** Identifica la línea en pantalla. El mismo producto puede repetirse. */
+  lineaId: number;
   productoId: number;
   producto: Producto;
   pesoKg: number;

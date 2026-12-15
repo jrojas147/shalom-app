@@ -45,7 +45,9 @@ export class RetribucionComponent implements OnInit {
   private readonly proveedoresInternosService = inject(ProveedoresInternosService);
   private readonly configuracionSiigo = inject(ConfiguracionSiigoService);
 
-  readonly tabs = PROVEEDOR_TABS;
+  readonly tabs = PROVEEDOR_TABS.map((tab) =>
+    tab.id === 'EMPRESA' ? { ...tab, label: 'Empresas' } : tab
+  );
   readonly tabActiva = signal<TipoProveedor>('INTERNO');
   readonly internos = signal<RetribucionInterno[]>([]);
   readonly externos = signal<RetribucionExterno[]>([]);
