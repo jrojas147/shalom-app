@@ -581,11 +581,13 @@ export class ComprasComponent implements OnInit {
 
     this.proveedoresInternosService.listarAnticipos(proveedor.proveedorId).subscribe({
       next: (anticipos) => {
-        const vigentes = anticipos ?? [];
-        this.anticipoInicial.set(vigentes.reduce((sum, item) => sum + (Number(item.monto) || 0), 0));
-        this.saldoAFavor.set(
-          vigentes.reduce((sum, item) => sum + (Number(item.saldoPendiente) || 0), 0)
+        const pendientes = (anticipos ?? []).filter((item) => Number(item.saldoPendiente) > 0);
+        const saldoPendiente = pendientes.reduce(
+          (sum, item) => sum + (Number(item.saldoPendiente) || 0),
+          0
         );
+        this.anticipoInicial.set(saldoPendiente);
+        this.saldoAFavor.set(saldoPendiente);
       },
       error: () => {
         this.saldoAFavor.set(0);
