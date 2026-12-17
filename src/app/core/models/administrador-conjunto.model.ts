@@ -1,4 +1,4 @@
-export type TipoDocumento = 'CC' | 'CE' | 'NIT' | 'PASAPORTE' | 'TI';
+export type TipoDocumento = 'CC' | 'CE' | 'NIT' | 'PASAPORTE' | 'TI' | 'PPT';
 
 export const TIPOS_DOCUMENTO: { value: TipoDocumento; label: string }[] = [
   { value: 'CC', label: 'Cédula de ciudadanía' },
@@ -6,6 +6,7 @@ export const TIPOS_DOCUMENTO: { value: TipoDocumento; label: string }[] = [
   { value: 'NIT', label: 'NIT' },
   { value: 'PASAPORTE', label: 'Pasaporte' },
   { value: 'TI', label: 'Tarjeta de identidad' },
+  { value: 'PPT', label: 'Permiso de protección temporal' },
 ];
 
 export interface AdministradorConjunto {
