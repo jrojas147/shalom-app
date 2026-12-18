@@ -19,8 +19,6 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
   { label: 'Retribución', route: '/app/liquidacion', icon: 'liquidacion' },
   { label: 'Gastos', route: '/app/gastos', icon: 'gastos' },
   { label: 'Inventario', route: '/app/inventario', icon: 'inventario' },
-  { label: 'Translados', route: '/app/movimientos', icon: 'movimientos' },
-  { label: 'Proveedores', route: '/app/proveedores', icon: 'proveedores' },
   { label: 'Reportes', route: '/app/reportes', icon: 'reportes' },
   {
     label: 'Parametrización',
@@ -31,6 +29,7 @@ const ADMIN_DIRECCION_MENU: NavMenuItem[] = [
       { label: 'Globos', route: '/app/empaques', icon: 'empaques' },
       { label: 'Sucursales', route: '/app/sucursales', icon: 'sucursales' },
       { label: 'Clientes', route: '/app/clientes', icon: 'clientes' },
+      { label: 'Proveedores', route: '/app/proveedores', icon: 'proveedores' },
       { label: 'Terceros', route: '/app/terceros', icon: 'proveedores' },
       { label: 'Usuarios', route: '/app/usuarios', icon: 'usuarios' },
     ],

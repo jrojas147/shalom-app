@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
@@ -28,6 +28,8 @@ export class MovimientosComponent implements OnInit {
   private readonly inventarioService = inject(InventarioService);
   private readonly productosService = inject(ProductosService);
   private readonly confirmDialog = inject(RpConfirmDialogService);
+
+  readonly embebido = input(false);
 
   readonly existencias = signal<ExistenciaProducto[]>([]);
   readonly productos = signal<Producto[]>([]);
