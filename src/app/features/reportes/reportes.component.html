@@ -377,6 +377,7 @@
                   <th class="cell-num">Total</th>
                   <th class="cell-num">Saldo</th>
                   <th>Registró</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -402,10 +403,19 @@
                     <td class="cell-num cell-primary">{{ formatCurrency(venta.total) }}</td>
                     <td class="cell-num">{{ venta.pagoCredito ? formatCurrency(venta.saldoPendiente) : '—' }}</td>
                     <td class="cell-secondary">{{ texto(venta.usuarioRegistro) }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="rp-btn rp-btn--ghost reportes-print"
+                        (click)="imprimirTirilla(venta)"
+                      >
+                        Imprimir
+                      </button>
+                    </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="9" class="cell-empty">No hay ventas en el rango seleccionado.</td>
+                    <td colspan="10" class="cell-empty">No hay ventas en el rango seleccionado.</td>
                   </tr>
                 }
               </tbody>

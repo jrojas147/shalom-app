@@ -59,6 +59,9 @@ export interface ReporteVenta {
   pagoCredito: boolean;
   pesoTotal: number;
   total: number;
+  porcentajeIva: number;
+  valorIva: number;
+  anticipoAplicado: number;
   saldoPendiente: number;
   fechaProyectadaPago: string | null;
   usuarioRegistro: string | null;
