@@ -8,6 +8,7 @@ import {
   AbrirCajaRequest,
   Caja,
   CerrarCajaRequest,
+  TrasladoCajaRequest,
 } from '../models/caja.model';
 
 @Injectable({ providedIn: 'root' })
@@ -36,6 +37,10 @@ export class CajaService {
 
   abono(payload: AbonoCajaRequest): Observable<Caja> {
     return this.http.post<Caja>(`${this.baseUrl}/abono`, payload);
+  }
+
+  traslado(payload: TrasladoCajaRequest): Observable<Caja> {
+    return this.http.post<Caja>(`${this.baseUrl}/traslado`, payload);
   }
 
   historial(): Observable<Caja[]> {
