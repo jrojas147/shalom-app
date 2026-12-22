@@ -38,7 +38,6 @@ export class UsuariosComponent implements OnInit {
   readonly editingId = signal<number | null>(null);
   readonly usernameAvailable = signal<boolean | null>(null);
   readonly passwordVisible = signal(false);
-  private readonly defaultComercioId = 2;
 
   readonly form = this.fb.nonNullable.group({
     username: ['', Validators.required],
@@ -146,13 +145,21 @@ export class UsuariosComponent implements OnInit {
     }
 
     const raw = this.form.getRawValue();
+    const rolId = Number(raw.rolId);
+    const comercioId = this.comercioIdForRol(rolId);
+    const rol = this.roles().find((item) => item.id === rolId);
+    if (rol?.codigo !== 'DIRECCION' && comercioId == null) {
+      this.error.set('Seleccione un comercio antes de crear el usuario.');
+      return;
+    }
+
     const request: UsuarioRequest = {
       username: raw.username,
       email: raw.email,
       nombre: raw.nombre || undefined,
       apellido: raw.apellido || undefined,
-      rolId: Number(raw.rolId),
-      comercioId: this.comercioIdForRol(Number(raw.rolId)),
+      rolId,
+      comercioId,
       activo: raw.activo,
     };
 
@@ -230,10 +237,6 @@ export class UsuariosComponent implements OnInit {
     if (rol?.codigo === 'DIRECCION') {
       return undefined;
     }
-    const actor = this.auth.currentUser();
-    if (actor?.rol === 'GERENCIA' || rol?.codigo === 'GERENCIA') {
-      return this.auth.getEffectiveComercioId() ?? undefined;
-    }
-    return this.defaultComercioId;
+    return this.auth.getEffectiveComercioId() ?? undefined;
   }
 }

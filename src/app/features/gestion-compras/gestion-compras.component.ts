@@ -702,7 +702,9 @@ export class GestionComprasComponent implements OnInit {
   }
 
   itemTotal(item: CompraDetalleItem): number {
-    return totalLineaMedida(item.producto, this.pesoNetoItem(item), item.unidades, 'compra');
+    return this.redondearMoneda(
+      totalLineaMedida(item.producto, this.pesoNetoItem(item), item.unidades, 'compra')
+    );
   }
 
   empaqueLabel(empaque?: EmpaqueTipo | string | null): string {
@@ -756,6 +758,10 @@ export class GestionComprasComponent implements OnInit {
     this.itemsEdit.set(this.mapDetalleToItems(compra));
   }
 
+  private redondearMoneda(value: number): number {
+    return Math.round((Number(value) || 0) * 100) / 100;
+  }
+
   private productoDesdeLinea(linea: CompraDetalleLinea): Producto {
     const porUnidad = !!linea.unidades && linea.unidades > 0;
     return {
@@ -799,7 +805,7 @@ export class GestionComprasComponent implements OnInit {
     return {
       proveedor,
       items: this.itemsEdit(),
-      total: this.subtotalEdit(),
+      total: this.redondearMoneda(this.subtotalEdit()),
       pesoTotal: this.pesoNetoTotalEdit(),
       costCenterId: this.costCenterId(),
       supplierReceiptPrefix: this.receiptPrefix().trim(),

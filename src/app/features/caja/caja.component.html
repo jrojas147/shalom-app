@@ -2,7 +2,7 @@
   <header class="rp-page-header">
     <div>
       <h1>Caja</h1>
-      <p>Apertura, movimientos y cierre de caja.</p>
+      <p>Apertura, movimientos, traslados y cierre de caja.</p>
     </div>
   </header>
 
@@ -157,7 +157,7 @@
       </section>
     }
 
-    <div class="caja-tabs" role="tablist" aria-label="Movimientos e historial de caja">
+    <div class="caja-tabs" role="tablist" aria-label="Movimientos, traslados e historial de caja">
       @for (tab of tabs; track tab.id) {
         <button
           type="button"
@@ -252,6 +252,85 @@
           </div>
         } @else {
           <p class="rp-empty">No hay caja abierta. Abra un turno para ver movimientos.</p>
+        }
+      } @else if (esTabTraslados()) {
+        <div class="panel-header">
+          <div>
+            <h2>Traslados</h2>
+            <p class="caja__desc">
+              Mueva dinero entre los medios de pago habilitados. Sale del origen y entra al destino.
+            </p>
+          </div>
+        </div>
+
+        @if (caja()) {
+          @if (mediosTraslado().length < 2) {
+            <p class="caja__desc">
+              Se necesitan al menos dos medios de pago activos para trasladar dinero.
+            </p>
+          } @else {
+            <div class="caja__form">
+              <label>
+                <span>Desde</span>
+                <select [value]="medioOrigenId() ?? ''" (change)="onMedioOrigenChange($event)">
+                  @for (medio of mediosTraslado(); track medio.id) {
+                    <option [value]="medio.id">{{ etiquetaMedio(medio) }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>Hacia</span>
+                <select [value]="medioDestinoId() ?? ''" (change)="onMedioDestinoChange($event)">
+                  @for (medio of mediosTraslado(); track medio.id) {
+                    @if (medio.id !== medioOrigenId()) {
+                      <option [value]="medio.id">{{ etiquetaMedio(medio) }}</option>
+                    }
+                  }
+                </select>
+              </label>
+              <label>
+                <span>Monto</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [value]="montoTrasladoDisplay()"
+                  (input)="onMontoTrasladoInput($event)"
+                />
+              </label>
+              <label>
+                <span>Observación</span>
+                <input
+                  type="text"
+                  maxlength="420"
+                  [ngModel]="observacionTraslado()"
+                  (ngModelChange)="onObservacionTrasladoChange($event)"
+                  placeholder="Opcional"
+                />
+              </label>
+              <div class="caja__form-actions">
+                <button
+                  type="button"
+                  class="rp-btn rp-btn--primary"
+                  [disabled]="
+                    saving() ||
+                    montoTraslado() <= 0 ||
+                    medioOrigenId() == null ||
+                    medioDestinoId() == null ||
+                    medioOrigenId() === medioDestinoId()
+                  "
+                  (click)="registrarTraslado()"
+                >
+                  {{ saving() ? 'Trasladando...' : 'Trasladar' }}
+                </button>
+              </div>
+            </div>
+            <p class="caja__desc">
+              Disponible en origen: {{ formatCurrency(saldoMedio(medioOrigenId())) }}
+            </p>
+          }
+        } @else {
+          <p class="rp-empty">No hay caja abierta. Abra un turno para trasladar dinero.</p>
         }
       } @else if (esTabHistorial()) {
         <div class="panel-header">

@@ -12,7 +12,8 @@ export type CajaMovimientoConcepto =
   | 'ABONO_CAJA'
   | 'GASTO'
   | 'ANTICIPO_PROVEEDOR'
-  | 'ANTICIPO_CLIENTE';
+  | 'ANTICIPO_CLIENTE'
+  | 'TRASLADO';
 
 export interface CajaMovimiento {
   id: number;
@@ -96,6 +97,13 @@ export interface AbonoCajaRequest {
   observacion?: string;
 }
 
+export interface TrasladoCajaRequest {
+  monto: number;
+  medioOrigenId: number;
+  medioDestinoId: number;
+  observacion?: string;
+}
+
 export const CAJA_CONCEPTO_LABEL: Record<CajaMovimientoConcepto, string> = {
   APERTURA: 'Apertura',
   VENTA: 'Venta',
@@ -107,4 +115,5 @@ export const CAJA_CONCEPTO_LABEL: Record<CajaMovimientoConcepto, string> = {
   GASTO: 'Gasto',
   ANTICIPO_PROVEEDOR: 'Anticipo proveedor',
   ANTICIPO_CLIENTE: 'Anticipo cliente',
+  TRASLADO: 'Traslado',
 };

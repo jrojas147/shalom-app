@@ -51,9 +51,10 @@ export class CajaComponent implements OnInit {
 
   readonly tabs = [
     { id: 'movimientos' as const, label: 'Movimientos' },
+    { id: 'traslados' as const, label: 'Traslados' },
     { id: 'historial' as const, label: 'Historial de cajas' },
   ];
-  readonly tabActiva = signal<'movimientos' | 'historial'>('movimientos');
+  readonly tabActiva = signal<'movimientos' | 'traslados' | 'historial'>('movimientos');
 
   readonly caja = signal<Caja | null>(null);
   readonly historial = signal<Caja[]>([]);
@@ -69,6 +70,7 @@ export class CajaComponent implements OnInit {
   readonly filasCierre = signal<SaldoCierreFila[]>([]);
 
   readonly esTabMovimientos = computed(() => this.tabActiva() === 'movimientos');
+  readonly esTabTraslados = computed(() => this.tabActiva() === 'traslados');
   readonly esTabHistorial = computed(() => this.tabActiva() === 'historial');
   readonly saldosCaja = computed(() => this.caja()?.saldos ?? []);
 
@@ -77,6 +79,12 @@ export class CajaComponent implements OnInit {
   readonly montoAbono = signal(0);
   readonly montoAbonoDisplay = signal(formatCurrencyCo(0));
   readonly observacionAbono = signal('');
+  readonly mediosTraslado = signal<MedioCaja[]>([]);
+  readonly medioOrigenId = signal<number | null>(null);
+  readonly medioDestinoId = signal<number | null>(null);
+  readonly montoTraslado = signal(0);
+  readonly montoTrasladoDisplay = signal(formatCurrencyCo(0));
+  readonly observacionTraslado = signal('');
   readonly medioAbonoId = signal<number | null>(null);
   readonly tipoAbonoId = signal<number | null>(null);
   readonly tiposAbono = signal<TipoAbono[]>([]);
@@ -105,9 +113,10 @@ export class CajaComponent implements OnInit {
     this.cargarCaja();
     this.cargarHistorial();
     this.cargarTiposAbono();
+    this.cargarMediosTraslado();
   }
 
-  setTab(tabId: 'movimientos' | 'historial'): void {
+  setTab(tabId: 'movimientos' | 'traslados' | 'historial'): void {
     this.tabActiva.set(tabId);
   }
 
@@ -145,6 +154,21 @@ export class CajaComponent implements OnInit {
       error: () => {
         this.historial.set([]);
         this.loadingHistorial.set(false);
+      },
+    });
+  }
+
+  cargarMediosTraslado(): void {
+    this.mediosCajaService.getAll(true).subscribe({
+      next: (medios) => {
+        const vigentes = (medios ?? []).filter((medio) => medio.activo);
+        this.mediosTraslado.set(vigentes);
+        this.syncMediosTraslado(vigentes);
+      },
+      error: () => {
+        this.mediosTraslado.set([]);
+        this.medioOrigenId.set(null);
+        this.medioDestinoId.set(null);
       },
     });
   }
@@ -405,6 +429,108 @@ export class CajaComponent implements OnInit {
     this.applyCurrencyInput(event, (value) => this.setMontoAbono(value));
   }
 
+  onMontoTrasladoInput(event: Event): void {
+    this.applyCurrencyInput(event, (value) => this.setMontoTraslado(value));
+  }
+
+  onObservacionTrasladoChange(value: string): void {
+    this.observacionTraslado.set(value ?? '');
+  }
+
+  onMedioOrigenChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const origenId = value ? Number(value) : null;
+    this.medioOrigenId.set(origenId);
+    if (origenId != null && origenId === this.medioDestinoId()) {
+      const otro = this.mediosTraslado().find((medio) => medio.id !== origenId);
+      this.medioDestinoId.set(otro?.id ?? null);
+    }
+  }
+
+  onMedioDestinoChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.medioDestinoId.set(value ? Number(value) : null);
+  }
+
+  saldoMedio(medioId: number | null): number {
+    if (medioId == null) return 0;
+    const saldo = (this.caja()?.saldos ?? []).find((item) => item.medioCajaId === medioId);
+    return Number(saldo?.saldoActual ?? 0);
+  }
+
+  etiquetaMedio(medio: MedioCaja): string {
+    return `${medio.nombre} · ${this.formatCurrency(this.saldoMedio(medio.id))}`;
+  }
+
+  registrarTraslado(): void {
+    const origenId = this.medioOrigenId();
+    const destinoId = this.medioDestinoId();
+    const monto = this.montoTraslado();
+    if (!this.caja()) {
+      this.error.set('Abra la caja antes de trasladar dinero.');
+      return;
+    }
+    if (origenId == null || destinoId == null) {
+      this.error.set('Seleccione el medio de origen y el de destino.');
+      return;
+    }
+    if (origenId === destinoId) {
+      this.error.set('El medio de origen y el de destino deben ser distintos.');
+      return;
+    }
+    if (monto <= 0) {
+      this.error.set('El monto del traslado debe ser mayor a cero.');
+      return;
+    }
+    if (monto - this.saldoMedio(origenId) > 0.009) {
+      this.error.set('El medio de origen no tiene saldo suficiente.');
+      return;
+    }
+
+    const origen = this.mediosTraslado().find((medio) => medio.id === origenId);
+    const destino = this.mediosTraslado().find((medio) => medio.id === destinoId);
+    const observacion = this.observacionTraslado().trim();
+
+    this.confirmDialog
+      .confirm({
+        title: 'Trasladar dinero',
+        message: `¿Trasladar ${this.formatCurrency(monto)} de ${origen?.nombre ?? 'origen'} a ${destino?.nombre ?? 'destino'}? Sale del primero y entra al segundo.`,
+        confirmLabel: 'Trasladar',
+        cancelLabel: 'Cancelar',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+
+        this.saving.set(true);
+        this.error.set(null);
+        this.mensaje.set(null);
+
+        this.cajaService
+          .traslado({
+            monto,
+            medioOrigenId: origenId,
+            medioDestinoId: destinoId,
+            observacion: observacion || undefined,
+          })
+          .subscribe({
+            next: (data) => {
+              this.saving.set(false);
+              this.caja.set(data);
+              this.syncMedioAbono(data);
+              this.setMontoTraslado(0);
+              this.observacionTraslado.set('');
+              this.mensaje.set(
+                `Traslado registrado: ${this.formatCurrency(monto)} de ${origen?.nombre ?? 'origen'} a ${destino?.nombre ?? 'destino'}.`
+              );
+            },
+            error: (err) => {
+              this.saving.set(false);
+              this.error.set(this.extractErrorMessage(err, 'No se pudo registrar el traslado.'));
+            },
+          });
+      });
+  }
+
   onObservacionCierreChange(value: string): void {
     this.observacionCierre.set(value ?? '');
   }
@@ -461,6 +587,25 @@ export class CajaComponent implements OnInit {
   private setMontoAbono(value: number): void {
     this.montoAbono.set(value);
     this.montoAbonoDisplay.set(formatCurrencyCo(value));
+  }
+
+  private setMontoTraslado(value: number): void {
+    this.montoTraslado.set(value);
+    this.montoTrasladoDisplay.set(formatCurrencyCo(value));
+  }
+
+  private syncMediosTraslado(medios: MedioCaja[] = this.mediosTraslado()): void {
+    const origenActual = this.medioOrigenId();
+    const origen = medios.some((medio) => medio.id === origenActual)
+      ? origenActual
+      : (medios.find((medio) => medio.tipo === 'EFECTIVO')?.id ?? medios[0]?.id ?? null);
+    this.medioOrigenId.set(origen);
+    const destinoActual = this.medioDestinoId();
+    if (destinoActual && destinoActual !== origen && medios.some((medio) => medio.id === destinoActual)) {
+      return;
+    }
+    const destino = medios.find((medio) => medio.id !== origen);
+    this.medioDestinoId.set(destino?.id ?? null);
   }
 
   private syncMedioAbono(caja: Caja): void {

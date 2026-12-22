@@ -20,14 +20,15 @@ import { ConfiguracionSiigoService } from '../../core/services/configuracion-sii
 import { InventarioService } from '../../core/services/inventario.service';
 import { ProductosService } from '../../core/services/productos.service';
 import { RpModalComponent } from '../../shared/components/rp-modal/rp-modal.component';
+import { MovimientosComponent } from '../movimientos/movimientos.component';
 import { InventarioCierreMesComponent } from './inventario-cierre-mes/inventario-cierre-mes.component';
 
-type VistaInventario = 'resumen' | 'detalle' | 'cierre' | 'consolidado' | 'ajuste';
+type VistaInventario = 'resumen' | 'detalle' | 'traslados' | 'cierre' | 'consolidado' | 'ajuste';
 
 @Component({
   selector: 'app-inventario',
   standalone: true,
-  imports: [DatePipe, RpModalComponent, InventarioCierreMesComponent],
+  imports: [DatePipe, RpModalComponent, InventarioCierreMesComponent, MovimientosComponent],
   templateUrl: './inventario.component.html',
   styleUrl: './inventario.component.scss',
 })
@@ -67,6 +68,11 @@ export class InventarioComponent implements OnInit {
   readonly ajusteFecha = signal(new Date());
   readonly savingAjuste = signal(false);
   readonly errorAjuste = signal<string | null>(null);
+
+  readonly puedeTraslados = computed(() => {
+    const rol = this.auth.currentUser()?.rol;
+    return rol === 'ADMIN' || rol === 'DIRECCION' || rol === 'GERENCIA';
+  });
 
   readonly totalProductos = computed(() => this.resumen().length);
 

@@ -1,10 +1,12 @@
-<div class="movimientos">
-  <header class="rp-page-header">
-    <div>
-      <h1>Traslados de material</h1>
-      <p>Reclasifique inventario realizando los traslados que correspondan.</p>
-    </div>
-  </header>
+<div class="movimientos" [class.movimientos--embebido]="embebido()">
+  @if (!embebido()) {
+    <header class="rp-page-header">
+      <div>
+        <h1>Traslados de material</h1>
+        <p>Reclasifique inventario realizando los traslados que correspondan.</p>
+      </div>
+    </header>
+  }
 
   @if (error()) {
     <div class="rp-alert rp-alert--error">{{ error() }}</div>

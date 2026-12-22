@@ -29,7 +29,9 @@ import {
   reporteCajaEstadoLabel,
   reporteCompraEstadoLabel,
 } from '../../core/models/reporte.model';
+import { AuthService } from '../../core/services/auth.service';
 import { ReportesService } from '../../core/services/reportes.service';
+import { VentaFacturaPrintService } from '../../core/services/venta-factura-print.service';
 import { formatCurrencyCo } from '../../core/utils/currency.util';
 
 type GrupoReporte = 'compras' | 'ventas' | 'caja' | 'inventario';
@@ -172,6 +174,8 @@ const GRUPOS: GrupoInfo[] = [
 })
 export class ReportesComponent implements OnInit {
   private readonly reportesService = inject(ReportesService);
+  private readonly ventaPrintService = inject(VentaFacturaPrintService);
+  private readonly auth = inject(AuthService);
 
   readonly grupos = GRUPOS;
   readonly estadosCompra = ESTADOS_COMPRA_REPORTE;
@@ -550,6 +554,39 @@ export class ReportesComponent implements OnInit {
 
   cantidadRegistros(): number {
     return this.datosPaso(this.subreporte())?.length ?? 0;
+  }
+
+  imprimirTirilla(venta: ReporteVenta): void {
+    const user = this.auth.currentUser();
+    const total = Number(venta.total) || 0;
+    const valorIva = Number(venta.valorIva) || 0;
+    const anticipo = Number(venta.anticipoAplicado) || 0;
+    const nombreUsuario = [user?.nombre, user?.apellido].filter(Boolean).join(' ').trim();
+    this.ventaPrintService.imprimir({
+      factura: venta.numeroFactura,
+      fecha: new Date(venta.createdAt),
+      comercioNombre: user?.comercioNombre ?? 'Comercio',
+      usuarioNombre: venta.usuarioRegistro?.trim() || nombreUsuario || user?.username || 'Usuario',
+      clienteNombre: venta.clienteNombre,
+      clienteDocumento: venta.clienteDocumento ?? '',
+      items: (venta.detalle ?? []).map((linea) => ({
+        nombre: linea.productoNombre,
+        detalle:
+          linea.unidades && linea.unidades > 0
+            ? `${linea.unidades} und`
+            : `${this.formatPeso(linea.pesoKg)} kg`,
+        total: Number(linea.subtotal) || 0,
+      })),
+      subtotal: Math.max(0, total - valorIva),
+      valorIva,
+      porcentajeIva: Number(venta.porcentajeIva) || 0,
+      total,
+      anticipoAplicado: anticipo,
+      montoCobrado: Math.max(0, total - anticipo),
+      pagoCredito: venta.pagoCredito,
+      saldoPendiente: Number(venta.saldoPendiente) || 0,
+      copia: true,
+    });
   }
 
   formatCurrency(value: number | null | undefined): string {

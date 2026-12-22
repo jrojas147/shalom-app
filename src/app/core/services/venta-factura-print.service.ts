@@ -22,6 +22,7 @@ export interface VentaFacturaData {
   montoCobrado: number;
   pagoCredito: boolean;
   saldoPendiente: number;
+  copia?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -83,6 +84,7 @@ export class VentaFacturaPrintService {
 </head><body>
 <div class="ticket">
   <div class="center title">FACTURA DE VENTA</div>
+  ${data.copia ? '<div class="center"><strong>COPIA</strong></div>' : ''}
   <div class="center"><strong>${this.escape(data.comercioNombre)}</strong></div>
   <div class="divider"></div>
   <div class="row"><span>Factura N°</span><strong>${this.escape(data.factura)}</strong></div>

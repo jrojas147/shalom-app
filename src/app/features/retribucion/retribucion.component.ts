@@ -772,7 +772,9 @@ export class RetribucionComponent implements OnInit {
     this.proveedoresInternosService.listarAnticipos(proveedor.proveedorId).subscribe({
       next: (anticipos) => {
         this.anticipoInicial.set(
-          (anticipos ?? []).reduce((sum, item) => sum + (Number(item.monto) || 0), 0)
+          (anticipos ?? [])
+            .filter((item) => Number(item.saldoPendiente) > 0)
+            .reduce((sum, item) => sum + (Number(item.saldoPendiente) || 0), 0)
         );
       },
       error: () => this.anticipoInicial.set(0),
