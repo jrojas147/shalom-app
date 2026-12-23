@@ -807,6 +807,16 @@
         </div>
 
         <div class="rp-field">
+          <label for="escolaridad">Escolaridad</label>
+          <select id="escolaridad" formControlName="escolaridad">
+            <option value="">Seleccione escolaridad</option>
+            @for (item of escolaridades; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="rp-field">
           <label for="arl">ARL</label>
           <select id="arl" formControlName="arl">
             <option value="">Seleccione ARL</option>

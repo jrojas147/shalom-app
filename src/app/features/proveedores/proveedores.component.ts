@@ -23,6 +23,8 @@ import {
   ProveedorExternoRequest,
 } from '../../core/models/proveedor-externo.model';
 import {
+  ESCOLARIDADES,
+  Escolaridad,
   ProveedorInterno,
   ProveedorInternoHijoRequest,
   ProveedorInternoRequest,
@@ -95,6 +97,7 @@ export class ProveedoresComponent implements OnInit {
   readonly tiposDocumento = TIPOS_DOCUMENTO;
   readonly sexos = SEXOS;
   readonly rhValues = RH_VALUES;
+  readonly escolaridades = ESCOLARIDADES;
   readonly tiposPago = TIPOS_PAGO;
   readonly tiposCuenta = TIPOS_CUENTA;
 
@@ -309,6 +312,7 @@ export class ProveedoresComponent implements OnInit {
     sexo: ['' as Sexo | ''],
     email: ['', Validators.email],
     fechaIngreso: [''],
+    escolaridad: ['' as Escolaridad | ''],
     arl: [''],
     eps: [''],
     telefono: [''],
@@ -1125,6 +1129,7 @@ export class ProveedoresComponent implements OnInit {
       sexo: raw.sexo || undefined,
       email: raw.email.trim() || undefined,
       fechaIngreso: raw.fechaIngreso || undefined,
+      escolaridad: raw.escolaridad || undefined,
       arl: raw.arl.trim() || undefined,
       eps: raw.eps.trim() || undefined,
       telefono: raw.telefono.trim() || undefined,
@@ -1467,6 +1472,7 @@ export class ProveedoresComponent implements OnInit {
       sexo: proveedor.sexo ?? '',
       email: proveedor.email ?? '',
       fechaIngreso: proveedor.fechaIngreso ?? '',
+      escolaridad: proveedor.escolaridad ?? '',
       arl: proveedor.arl ?? '',
       eps: proveedor.eps ?? '',
       telefono: proveedor.telefono ?? '',
@@ -1622,6 +1628,7 @@ export class ProveedoresComponent implements OnInit {
       sexo: '',
       email: '',
       fechaIngreso: '',
+      escolaridad: '',
       arl: '',
       eps: '',
       telefono: '',

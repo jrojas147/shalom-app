@@ -4,9 +4,28 @@ export type Sexo = 'M' | 'F';
 
 export type Rh = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
 
+export type Escolaridad =
+  | 'NINGUNA'
+  | 'PRIMARIA'
+  | 'SECUNDARIA'
+  | 'TECNICO'
+  | 'TECNOLOGO'
+  | 'UNIVERSITARIO'
+  | 'POSGRADO';
+
 export const SEXOS: { value: Sexo; label: string }[] = [
   { value: 'M', label: 'Masculino' },
   { value: 'F', label: 'Femenino' },
+];
+
+export const ESCOLARIDADES: { value: Escolaridad; label: string }[] = [
+  { value: 'NINGUNA', label: 'Ninguna' },
+  { value: 'PRIMARIA', label: 'Primaria' },
+  { value: 'SECUNDARIA', label: 'Secundaria' },
+  { value: 'TECNICO', label: 'Técnico' },
+  { value: 'TECNOLOGO', label: 'Tecnólogo' },
+  { value: 'UNIVERSITARIO', label: 'Universitario' },
+  { value: 'POSGRADO', label: 'Posgrado' },
 ];
 
 export const RH_VALUES: { value: Rh; label: string }[] = [
@@ -51,6 +70,7 @@ export interface ProveedorInterno {
   sexo?: Sexo;
   email?: string;
   fechaIngreso?: string;
+  escolaridad?: Escolaridad;
   arl?: string;
   eps?: string;
   telefono?: string;
@@ -81,6 +101,7 @@ export interface ProveedorInternoRequest {
   sexo?: Sexo;
   email?: string;
   fechaIngreso?: string;
+  escolaridad?: Escolaridad;
   arl?: string;
   eps?: string;
   telefono?: string;
